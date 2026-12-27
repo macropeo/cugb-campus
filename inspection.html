@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>建筑环视 · 中国地质大学（北京）</title>
+<meta name="theme-color" content="#004E98">
+<link rel="icon" href="cugb-crest.png">
+<link rel="stylesheet" href="./campus.css">
+<link rel="stylesheet" href="inspection.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<header>
+  <a href="./" class="identity"><img src="cugb-crest.png" alt="校徽"><span>中国地质大学（北京）<small>校园漫游　/　建筑环视</small></span></a>
+  <button id="openList" aria-label="切换建筑">选择建筑</button>
+  <span id="edition"></span>
+  <a class="back" id="live" href="./?place=7">去楼前走走　↗</a>
+</header>
+<aside id="sidebar">
+ <div class="search"><label for="search">选择建筑</label><span id="sum"></span></div>
+ <div class="finder"><input id="search" type="search" placeholder="搜索楼名或编号" aria-label="筛选建筑"></div>
+ <nav id="items" aria-label="建筑列表"></nav>
+</aside>
+<main>
+ <canvas id="orbit" tabindex="0" aria-label="建筑三维模型。左右拖动环视，上下拖动俯仰，滚轮缩放"></canvas>
+ <section class="info">
+   <span id="serial">CUGB</span>
+   <h1 id="title">建筑环视</h1>
+   <p id="detail"></p>
+ </section>
+ <div class="light">
+   <button id="day" aria-pressed="true">日景</button><button id="night" aria-pressed="false">夜景</button>
+ </div>
+ <div class="north" aria-hidden="true"><svg viewBox="0 0 60 60"><g id="dial"><path d="M30 4L23 39L30 34L37 39Z" fill="currentColor"/><text x="30" y="52" text-anchor="middle" fill="currentColor">N</text></g></svg></div>
+ <div class="control">
+   <div class="actions">
+     <button id="play" title="空格播放或暂停"><span>▶</span> 自动环视</button>
+     <div class="angles"><button id="prev" aria-label="前一度">−</button>
+       <output id="direction"></output>
+       <button id="next" aria-label="后一度">＋</button></div>
+     <button id="level">平视</button>
+     <button id="roof">俯视</button>
+     <button id="reset">复位</button>
+   </div>
+   <input type="range" min="0" max="359" step="1" value="0" id="angle" aria-label="从正南开始的环视角度">
+   <div class="ticks"><span>南</span><span>东</span><span>北</span><span>西</span><span>南</span></div>
+ </div>
+ <div id="load" role="status">准备建筑材质</div>
+ <p class="hint">拖动旋转　·　滚轮缩放　·　按住 Shift 拖动平移　·　← → 逐度查看</p>
+</main>
+<script type="module" src="./src/inspection.js"></script>
+</body>
+</html>

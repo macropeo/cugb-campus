@@ -1,0 +1,24 @@
+/* Common palette for the campus, building viewer and wardrobe. */
+:root{
+  color-scheme:light;
+  --blue:#004E98;
+  --deep:#063865;
+  --ocean:#0867b8;
+  --pale:#e9f3ff;
+  --mist:#f3f7fc;
+  --ink:#112e4b;
+  --muted:#506983;
+  --line:#d6e2ef;
+  --paper:#fff;
+  --lift:0 8px 28px #052a561c,0 2px 6px #0929510b;
+  --ui:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+button,input,select,textarea{accent-color:var(--blue)}
+button,a,select{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #54abff;outline-offset:3px}
+body{font-family:var(--ui)}
+::selection{background:#b8dcff;color:var(--deep)}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition-duration:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important}
+}
+

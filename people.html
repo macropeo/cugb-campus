@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>学生衣橱 · 地大校园漫游</title>
+<meta name="theme-color" content="#004E98">
+<link rel="icon" href="cugb-crest.png">
+<link rel="stylesheet" href="./campus.css">
+<link rel="stylesheet" href="people.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0" class="arc"/><path class="closed" d="M16 7v3"/></symbol>
+ <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2q3 0 5 4l3 5q2 3 5 3h3m-4-4 4 4-4 4M3 18h1q4 0 6-4m3-5q2-3 5-3h3m-4-4 4 4-4 4"/></symbol>
+ <symbol id="rotate" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5m-1-5V5m0 6h6"/></symbol>
+ <symbol id="more" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+</defs></svg>
+<main>
+<section id="stage" aria-label="三维角色预览">
+ <canvas id="figure" aria-label="拖动旋转，滚轮缩放"></canvas>
+ <header><a href="./" title="校园首页"><img alt="中国地质大学（北京）" src="cugb-crest.png"></a><div><b>地大校园漫游</b><small>中国地质大学（北京）</small></div></header>
+ <nav id="preview" aria-label="动作">
+  <button data-action="stand">站立</button><button data-action="walk" class="on">步行</button><button data-action="run">跑步</button><button data-action="ride">骑行</button>
+ </nav>
+ <div id="bottom"><button id="reset" title="重置视角"><svg><use href="#rotate"/></svg></button><button id="portrait" aria-pressed="false" title="近看五官和发型"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="10" r="3.4"/><path d="M6.8 18c1.4-4.5 9-4.5 10.4 0"/></svg><span>近看</span></button><span>拖动旋转 · 滚轮缩放</span></div>
+ <button id="many">查看合影</button>
+</section>
+<aside>
+ <div class="title"><h1>学生衣橱</h1><div id="sets"><button id="prev" aria-label="上一套"><svg class="prev"><use href="#arrow"/></svg></button><span id="num">01 / 32</span><button id="next" aria-label="下一套"><svg><use href="#arrow"/></svg></button></div></div>
+ <div id="rows"></div>
+ <div id="dyes" aria-label="上装配色"></div>
+ <div class="foot"><button id="random"><svg><use href="#shuffle"/></svg>随机搭配</button><button id="apply">穿去校园<svg><use href="#more"/></svg></button></div>
+ <div class="info"><span id="tip" role="status">锁住喜欢的部件，再随机搭配</span><button id="export">保存搭配</button></div>
+</aside>
+</main>
+<script type="module" src="./src/people/studio.js"></script>
+</body>
+</html>

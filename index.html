@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="application-name" content="cugb-m744z">
+ <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+ <meta name="theme-color" content="#004E98">
+ <title>中国地质大学（北京） · 校园漫游</title>
+ <link rel="icon" href="./cugb-crest.png" type="image/png">
+ <link rel="stylesheet" href="./campus.css">
+<link rel="stylesheet" href="./style.css?v=z1-layout1">
+ <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+ <link rel="stylesheet" href="./sports.css?v=1">
+ <link rel="stylesheet" href="./journal.css?v=1">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" id="symbols" aria-hidden="true"><defs>
+ <symbol id="hero" viewBox="0 0 24 24"><path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4"/><circle cx="12" cy="9" r="3.2"/><path d="M6.8 18a5.2 5.2 0 0 1 10.4 0"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+ <symbol id="fly" viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/></symbol>
+ <symbol id="walk" viewBox="0 0 24 24"><circle cx="13.7" cy="3.5" r="1.6"/><path d="m5 12 2-3 5-2 3 4 4 1m-7-5-1.5 7 4 2.5 1.5 5M10 14l-2.5 5-3 2"/></symbol>
+ <symbol id="bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><path d="m5.5 16.5 4-8h7m-9-3h3m-1 3 3 8 4-8-1.5-5h3m-1.5 5 2 8"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3.1 3.1 0 1 1 4.5 2.8c-1 .5-1.5 1-1.5 2.2m0 3.3v.1"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="gear" viewBox="0 0 24 24"><path d="M3 6h10m5 0h3M3 12h4m5 0h9M3 18h11m5 0h2"/><circle cx="15.5" cy="6" r="2.3"/><circle cx="9.5" cy="12" r="2.3"/><circle cx="16.5" cy="18" r="2.3"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.35"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></symbol>
+ <symbol id="dawn" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M7 17a5 5 0 0 1 10 0M12 9V2m-3 3 3-3 3 3M3 10l2 2m14 0 2-2"/></symbol>
+ <symbol id="dusk" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M7 17a5 5 0 0 1 10 0M12 9V2M9 6l3 3 3-3M3 10l2 2m14 0 2-2"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M21 15.4A9.5 9.5 0 0 1 8.6 3a9.5 9.5 0 1 0 12.4 12.4Z"/><path d="M17 3v5m-2.5-2.5h5"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="homeIcon" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+ <symbol id="leaf" viewBox="0 0 24 24"><path d="M4 15C1 4 15 6 21 3c0 14-6 20-14 15M3 21q4-6 12-10"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M6 18a4 4 0 1 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 0 1 0 7Z"/></symbol>
+ <symbol id="rainCloud" viewBox="0 0 24 24"><path d="M5 14a3.5 3.5 0 1 1 1.2-6.8 6 6 0 0 1 11.6.6A3.5 3.5 0 1 1 19 14m-9-1-2 5m7-5-3 8m6-4-1 3"/></symbol>
+ <symbol id="snowflake" viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.5L6.9 5M4 14l4 .5L7 19m13-9-4-.5L17 5m3 9-4 .5 1 4.5"/></symbol>
+ <symbol id="mist" viewBox="0 0 24 24"><path d="M3 6h12m3 0h3M1 10h6m3 0h11M5 14h12m3 0h2M3 18h7m3 0h6"/></symbol>
+ <symbol id="speedIcon" viewBox="0 0 24 24"><path d="M3.9 18a9.4 9.4 0 1 1 16.2 0M12 14l5-6M5 12H3m4-4L5.5 6.5M12 5V3m7 9h2"/><circle cx="12" cy="14" r="1.3"/></symbol>
+ <symbol id="mouseIcon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 3v7M5 10h14"/><path d="M6 9q0-6 6-6v6" stroke="none" fill="currentColor"/></symbol>
+</defs></svg>
+<canvas id="world" tabindex="0" aria-label="校园三维漫游"></canvas>
+<div id="hud">
+ <header id="brand"><img src="./cugb-crest.png" alt="中国地质大学校徽"><div><h1>中国地质大学<span>（北京）</span></h1><div class="place"><svg><use href="#pin"/></svg><span id="where">校园全景</span><i></i><span id="height">航拍</span></div></div></header>
+ <nav class="toolbar" aria-label="漫游方式与视角">
+  <div class="glass modes"><button id="walking" title="步行"><svg><use href="#walk"/></svg><span>步行</span></button><button id="riding" title="骑行 B"><svg><use href="#bike"/></svg><span>骑行</span></button><button id="flying" title="航拍 F"><svg><use href="#fly"/></svg><span>航拍</span></button></div>
+  <div class="utilities glass">
+  <button id="openJournal" class="icon" title="北地手记 L" aria-label="北地手记"></button>
+  <button id="openSports" class="icon" title="校园运动会 K" aria-label="校园运动会"></button>
+  <button id="shutter" class="icon" title="拍照 O" aria-label="拍照"></button>
+  <button id="third" class="icon" title="第三人称 V" aria-label="第三人称 V" aria-pressed="false"><svg><use href="#hero"/></svg></button>
+  <button id="options" class="icon" title="漫游设置 Esc" aria-label="设置与操作说明"><svg><use href="#gear"/></svg></button>
+  <button id="fullscreen" class="icon" title="全屏" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+  </div>
+ </nav>
+ <div class="mapDock">
+ <button id="smallMap" class="glass" aria-label="打开全校地图" title="打开全校地图 M"><canvas id="radar" width="396" height="396"></canvas><b>N</b><em><svg><use href="#expand"/></svg></em></button>
+ </div>
+ <section id="clock" class="glass" aria-label="时间控制">
+  <div class="clocktop">
+   <button id="toggleClock" aria-label="暂停时间" title="播放或暂停 T"><svg><use href="#pause"/></svg></button>
+   <span id="digits">15:42</span><span id="phase">午后</span>
+   <button type="button" id="clockMore" aria-label="展开时间控制" aria-expanded="false" aria-controls="timePresets timeTrack rateHolder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   <div class="presets" id="timePresets">
+    <button data-hr="5.55" title="日出 05:33" aria-label="日出"><svg><use href="#dawn"/></svg></button>
+    <button data-hr="12" title="正午 12:00" aria-label="正午"><svg><use href="#sun"/></svg></button>
+    <button data-hr="19.02" title="日落 19:01" aria-label="日落"><svg><use href="#dusk"/></svg></button>
+    <button data-hr="21" title="夜景 21:00" aria-label="夜景"><svg><use href="#moon"/></svg></button>
+   </div>
+  </div>
+  <div class="clockBottom"><div class="track" id="timeTrack"><span>00</span><input id="timeline" aria-label="一天中的时间" type="range" min="0" max="1439" value="942" step="1"><span>24</span></div>
+  <div class="quick"><label id="rateHolder" title="时间流速"><svg aria-hidden="true"><use href="#speedIcon"/></svg><select aria-label="时间流速" id="rate"><option value="0">北京实时</option><option value="1">1×</option><option value="30">30×</option><option value="120" selected>120×</option><option value="600">600×</option><option value="1800">1800×</option></select></label></div></div>
+ </section>
+ <div class="quick" id="quickOptions" aria-label="季节和天气">
+   <label title="季节 C"><svg aria-hidden="true"><use href="#leaf"/></svg><select id="quickSeason" aria-label="切换季节"><option value="spring">春季</option><option value="summer">夏季</option><option value="autumn">秋季</option><option value="winter">冬季</option></select></label>
+   <label title="天气 G"><svg aria-hidden="true"><use id="weatherSymbol" href="#sun"/></svg><select id="quickWeather" aria-label="切换天气"></select></label>
+   </div>
+ <aside id="hints" aria-label="按键提示">
+  <div><span><kbd data-key="KeyW">W</kbd><kbd data-key="KeyA">A</kbd><kbd data-key="KeyS">S</kbd><kbd data-key="KeyD">D</kbd></span>移动</div>
+  <div><span><svg aria-hidden="true"><use href="#mouseIcon"/></svg></span>移动环视</div>
+  <div><span><kbd data-key="Control">Ctrl</kbd></span><span id="cursorHint">呼出鼠标</span></div>
+  <div><span><kbd data-key="Shift">Shift</kbd></span>加速</div>
+  <div id="modeHint"></div>
+  <div id="ringHint" hidden><span><kbd data-key="KeyH">H</kbd></span>按车铃</div>
+  <div><span><kbd data-key="KeyN">N</kbd></span><span id="roleHint">切换同学</span></div>
+  <div><span><kbd data-key="KeyV">V</kbd></span><span id="viewHint">第三人称</span></div>
+  <div><span><kbd data-key="KeyM">M</kbd></span>校园地图</div>
+  <div id="journalHint"><span><kbd data-key="KeyL">L</kbd></span>北地手记</div>
+  <div><span><kbd data-key="Escape">Esc</kbd></span>设置</div>
+ </aside>
+ <div id="pad" role="group" aria-label="移动摇杆，轻推行走，推到底奔跑或加速骑行"><i aria-hidden="true"></i></div><div id="touch"><button type="button" class="glass" id="bikeRing" title="按车铃 H" aria-label="按车铃" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2.4 2.4 0 0 0 4 0M2 9l1-3m19 3-1-3"/></svg></button><button class="glass" id="up">↑</button><button class="glass" id="down">↓</button></div>
+ <button type="button" id="guide" class="glass" aria-label="取消目标" title="取消目标 X" hidden></button>
+ <aside id="stats" hidden><b id="fpsValue"></b><span id="statsInfo"></span></aside>
+ <div id="libToggle" role="group" class="glass" aria-label="图书馆建模方式" hidden><strong>图书馆</strong><button data-method="mesh" aria-pressed="true">原模型</button><button data-method="code" aria-pressed="false">纯代码</button></div>
+ <div id="streaming" hidden>载入周边</div>
+</div>
+<div role="status" id="notice" hidden></div>
+<button id="bringBack" class="glass" hidden>显示界面</button>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <div class="menuFrame">
+  <header class="menuHeader"><img src="./cugb-crest.png" alt=""><h2 id="settingsTitle">漫游设置</h2>
+   <div class="menuWhere"><span id="menuLocation"></span><span id="menuTime"></span></div>
+   <button data-dismiss="settings" type="button" aria-label="关闭设置" title="继续漫游 Esc"><svg><use href="#close"/></svg></button>
+  </header>
+  <div class="menuBody">
+   <nav id="menuTabs" role="tablist" aria-label="设置分类"><button type="button" role="tab" id="tabControl" aria-controls="pageControl" aria-selected="true"><svg aria-hidden="true"><use href="#mouseIcon"/></svg>控制与视角</button><button type="button" role="tab" id="tabPicture" aria-controls="pagePicture" aria-selected="false"><svg aria-hidden="true"><use href="#expand"/></svg>画面</button><button type="button" role="tab" id="tabAudio" aria-controls="pageAudio" aria-selected="false"><svg aria-hidden="true"><use href="#play"/></svg>声音</button><button type="button" role="tab" id="tabWeather" aria-controls="pageWeather" aria-selected="false"><svg aria-hidden="true"><use href="#sun"/></svg>时间与天气</button><button type="button" role="tab" id="tabPlayer" aria-controls="pagePlayer" aria-selected="false"><svg aria-hidden="true"><use href="#hero"/></svg>角色</button><button type="button" role="tab" id="tabHelp" aria-controls="pageHelp" aria-selected="false"><svg aria-hidden="true"><use href="#help"/></svg>操作说明</button><button type="button" role="tab" id="tabCredits" aria-controls="pageCredits" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 5.9c-2.2-2.7-6.4-2.2-8.9.8C9.5 3.7 5.3 3.2 3.1 5.9c-3.4 4.3.1 8.1 8.9 14.6 8.8-6.5 12.3-10.3 8.9-14.6Z"/></svg>感谢名单</button></nav>
+   <div id="menuPages"><h3 id="menuTitle">控制与视角</h3><section id="pageControl" role="tabpanel" aria-labelledby="tabControl" >
+  <button type="button" id="editHudLayout" class="menuWide" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M10 10v10"/></svg>调整界面布局<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 4 6 6-6 6"/></svg></button>
+  <div class="settingRow"><label for="sensitivity">鼠标灵敏度</label><div class="speedInput"><input type="range" id="sensitivity" min="10" max="300" step="5" value="100"><output for="sensitivity" id="sensitivityValue">100%</output><button id="resetSensitivity" type="button" title="恢复至 100%">重置</button></div></div>
+  <label>视野角度<input type="range" min="35" max="82" id="fov" value="58"></label>
+  <div class="shortcutGrid">
+   <span><kbd>Ctrl</kbd>呼出鼠标</span><span><kbd>V</kbd>切换视角</span>
+   <span><kbd>M</kbd>打开地图</span><span><kbd>X</kbd>取消目标</span>
+   <span><kbd>F</kbd>切换航拍</span><span><kbd>B</kbd>切换骑行</span>
+  </div>
+  <p class="menuHint">移动鼠标即可环视。按 Ctrl 后可点击界面，再按一次或点击场景继续环视。</p>
+ </section><section id="pagePicture" role="tabpanel" aria-labelledby="tabPicture" hidden><label>画质<select id="quality"><option value="0">流畅</option><option value="1" selected>均衡</option><option value="2">精细</option></select></label>
+<label>远景细节距离<select id="reach"><option value="1">1 ×</option><option value="1.5">1.5 ×</option><option value="2" selected>2 ×</option></select></label>
+<label>日月大小 <span><input id="disc" aria-label="日月大小" type="range" min="1" max="3" step=".1" value="1.6"><output id="discOut">1.6 ×</output></span></label>
+<label>性能数据 <input type="checkbox" id="showPerf"></label><div class="menuLinks"><button id="menuView">切换全屏</button><button id="hideUI">隐藏界面 <kbd>P</kbd></button></div><label hidden>图书馆同机位对照<button id="compareLibrary" class="visit">前往图书馆</button></label></section><section id="pageAudio" role="tabpanel" aria-labelledby="tabAudio" hidden><section class="mixer" aria-label="声音设置">
+  <div class="mixTitle"><strong>声音</strong><button id="muteSound" type="button" aria-pressed="false" aria-label="静音">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soundOn" d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/><path class="soundOff" d="m16.5 9 5 6m0-6-5 6"/></svg>
+   <span id="soundState">已开启</span><kbd>J</kbd></button></div>
+  <label>总音量<input type="range" id="mix-volume" aria-label="总音量" min="0" max="100" value="68"><output for="mix-volume" id="mix-volume-out">68%</output></label>
+  <label>环境声<input type="range" id="mix-environment" aria-label="环境声" min="0" max="100" value="66"><output for="mix-environment" id="mix-environment-out">66%</output></label>
+  <label>动作音效<input type="range" id="mix-actions" aria-label="动作音效" min="0" max="100" value="82"><output for="mix-actions" id="mix-actions-out">82%</output></label>
+ </section><p class="menuHint">按 J 可快速静音，骑行时按 H 响铃。</p></section><section id="pageWeather" role="tabpanel" aria-labelledby="tabWeather" hidden><label>季节<select id="season"><option value="spring">春 · 四月</option><option value="summer">夏 · 六月</option><option value="autumn">秋 · 十月</option><option value="winter">冬 · 一月</option></select></label>
+<label>天气<select id="weather"><option value="clear">晴朗</option><option value="clouds">多云</option><option value="overcast">阴天</option><option value="rain">小雨</option><option value="shower">大雨</option><option value="mist">雾</option><option value="snow">降雪</option></select></label>
+<label>光照日期<input id="date" type="date" aria-label="光照日期"></label><div id="dayInfo"></div>
+<label>微风与草叶 <input type="checkbox" id="breeze" checked></label>
+<label>校园行人<select id="crowd"><option value="0">关闭</option><option value="1" selected>日常</option><option value="2">热闹</option></select></label><p class="menuHint">左下角可调整时刻和流速。按 T 单独暂停或恢复时间。</p></section><section id="pagePlayer" role="tabpanel" aria-labelledby="tabPlayer" hidden><div id="outfitRow"><button id="toggleView" type="button">第三人称 V</button><a href="./people.html?saved" id="wardrobe" target="_blank" rel="noopener">学生衣橱 ↗</a></div><label>雨天自动撑伞<input id="autoUmbrella" type="checkbox" checked></label>
+ <p class="menuHint">步行时随雨势自动撑伞，骑行时收起。按 U 可手动切换，天气变化后恢复自动设置。</p>
+ <button class="menuWide" id="useUmbrella" type="button">撑伞</button>
+ <button class="menuWide" id="pickAgain" hidden>重选角色与校门</button></section><section id="pageHelp" role="tabpanel" aria-labelledby="tabHelp" hidden><div id="helpText"><p>按 L 打开北地手记，在地图上追踪任务。到附近后按 I 互动，按 O 拍照。目标可用 X 取消。按 K 进入运动会，靠近场地按 E 直接参赛。</p><p>按 M 或点击右上角小地图，放大可查看楼名。按 X 取消目标。校外围墙以外为近似街景，楼高、材质和施工进度仅作示意。<a href="./district.html" target="_blank" rel="noopener">查看数据来源与范围 ↗</a></p><p>移动鼠标环视，按 Ctrl 呼出鼠标，再按一次或点击场景继续环视。滚轮变焦。第三人称下用滚轮调整跟随距离。W A S D 或方向键移动，Shift 加速，空格跳跃。</p><p>F 切换航拍，Q 降低，E 升高。B 切换骑行，H 按车铃，J 静音或恢复声音，V 切换第三人称。靠近步行或骑车的同学按 N 接管，再按一次切回自己。M 打开地图，R 回到全景。</p><p>C 切换季节，G 切换天气。T 播放或暂停时间，P 隐藏界面，F3 看帧率。触屏左侧摇杆轻推行走，推到外圈奔跑或加速骑行，松手停止。右侧滑动环视。点小地图下方的时间可展开时间控制，左侧可选天气和季节。在「控制与视角」里可调整界面布局。</p></div></section><section id="pageCredits" role="tabpanel" aria-labelledby="tabCredits" hidden>
+<div class="creditLead"><img src="./cugb-crest.png" alt=""><div><h3>一起完善校园地图</h3><p>感谢每一位帮忙核对校园细节的同学和老师。</p></div></div>
+<section id="photoCredit" aria-labelledby="photoTitle">
+ <div class="photoHeading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h3l1.8-3h6.4L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><strong id="photoTitle">提交校园实景照片</strong></div>
+ <p>发现地图与实景有出入？欢迎把照片发到 QQ 群，帮助作者核对和更新地图。请附上拍摄地点、朝向和日期，注意遮挡人脸和车牌。</p>
+ <div class="photoGroup"><span>QQ 群</span><input id="photoGroupId" value="1046708502" readonly aria-label="校园实景照片投稿 QQ 群号" inputmode="none">
+  <button id="copyPhotoGroup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg><span>复制群号</span></button>
+ </div>
+ <p id="photoFeedback" role="status" aria-live="polite">在 QQ 的「找群」里粘贴群号，申请加入后发图。</p>
+</section>
+
+<dl>
+<dt>周边地图</dt><dd><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><br>地图数据采用 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a> 许可。<a href="./district.html" target="_blank" rel="noopener">数据来源与范围 ↗</a></dd>
+<dt>校园参考</dt><dd>中国地质大学（北京）校园全景<br>部分场景根据师生反馈和现状调整。</dd>
+<dt>人物素材</dt><dd>MakeHuman Community · CC0<br><a href="./actor-credits.txt" target="_blank" rel="noopener">角色素材与授权清单 ↗</a></dd>
+<dt>三维制作</dt><dd>Blender　·　Three.js</dd>
+</dl></section></div>
+  </div>
+  <footer class="menuFooter">
+   <button id="menuMap"><svg><use href="#globe"/></svg>校园地图</button>
+   <button id="home"><svg><use href="#fly"/></svg>回到全景</button>
+   <button id="resume" autofocus>继续漫游 <kbd>Esc</kbd></button>
+  </footer>
+ </div>
+</dialog>
+<dialog id="atlas" aria-labelledby="atlasTitle">
+ <div id="mapTop" class="head"><h2 id="atlasTitle"><svg><use href="#globe"/></svg>校园地图</h2><span id="mapKicker">中国地质大学（北京）</span><button id="mapSports" aria-label="校园运动会" title="选择运动项目"></button><button data-dismiss="atlas" title="关闭地图 Esc" aria-label="关闭地图"><svg><use href="#close"/></svg></button></div>
+ <div class="mapBody">
+  <div class="sheet">
+    <canvas id="largeMap" tabindex="0" aria-label="地图点位"></canvas>
+    <aside id="mapSearch">
+     <label class="search"><svg><use href="#search"/></svg><input id="query" aria-label="搜索地点" autocomplete="off" type="search" placeholder="搜地点或站号，如 024"></label>
+     <div id="mapResults" hidden><div class="resultHead"><span>点地名直达，点导航看路线</span><output id="placeCount" aria-live="polite"></output></div><div id="hits"></div></div>
+    </aside>
+    <button id="clearGoal" title="取消目标 X" hidden>取消目标 <span>×</span></button>
+    <a id="mapRights" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" title="周边地图数据 · ODbL">© OpenStreetMap contributors</a>
+    <div id="mapTools"><button id="plusMap" title="放大"><svg><use href="#plus"/></svg></button><button id="minusMap" title="缩小"><svg><use href="#minus"/></svg></button><button id="locateMap" title="我的位置"><svg><use href="#locate"/></svg></button><button id="fitMap" title="查看全图"><svg><use href="#expand"/></svg></button></div>
+    <div id="mapTip">放大查看楼名 · 点击地图选点</div>
+    <section id="target" hidden><strong id="targetLabel"></strong><button id="flyPoint">飞到这里</button><button id="walkPoint">步行到此</button><button id="markPoint">设为目标</button><button id="clearPoint" title="取消选点" aria-label="取消选点">×</button></section>
+  </div>
+ </div>
+</dialog>
+<section id="welcome" aria-labelledby="entryTitle" hidden>
+ <div class="arrival">
+  <header class="entryHeader">
+   <img src="./cugb-crest.png" alt="中国地质大学校徽">
+   <h2 id="entryTitle"><span>欢迎来到</span>中国地质大学（北京）</h2>
+  </header>
+  <div class="entryChoices">
+   <h3 id="profileTitle">选择角色</h3>
+   <div class="pickGrid" role="group" aria-labelledby="profileTitle">
+    <button data-student="boy" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M9 14V9q.1-5 6-5l6-1c-1 2 2 3 2 6v5M9 10q7 1 10-3l4 4M9 14q2 6 7 6t7-6M4 29q1-6 8-7l4 4 4-4q7 1 8 7M8 24l1 5m15-5-1 5"/></svg>男生</button>
+    <button data-student="girl" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M6 22q2-3 2-11a8 8 0 0 1 16 0q0 8 2 11M8 12q5-1 10-5l6 5M9 12q1 8 7 8t7-8M4 29q2-6 8-7 4 5 8 0 6 1 8 7M9 24l1 5m13-5-1 5"/></svg>女生</button>
+    <button data-student="saved" id="useSaved" aria-pressed="false" aria-controls="dressroom" aria-expanded="false">我的衣橱</button>
+   </div>
+   <h3 id="entryGateTitle">选择入口</h3>
+   <div class="pickGrid" role="group" aria-labelledby="entryGateTitle">
+    <button data-gate="east" aria-pressed="true"><svg viewBox="0 0 40 32"><path d="M2 26h36M4 25V12c8-5 24-5 32 0v13M4 15q16-7 32 0M11 13v13m18-13v13M7 14v12m26-12v12"/></svg>东门</button>
+    <button data-gate="north" aria-pressed="false"><svg viewBox="0 0 40 32"><path d="M2 26h36M4 26V9h32v17M4 15h32M8 15v10m22-10v10M11 12h17M4 18h5m22 0h5"/></svg>中北门</button>
+   </div>
+   <button id="enterCampus" disabled><span>进入校园</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg><span id="enterName" hidden></span></button>
+  </div>
+ </div>
+ <section id="dressroom" aria-labelledby="closetHeading" hidden>
+  <div class="dressTitle"><h2 id="closetHeading">我的衣橱</h2>
+   <button id="dressBack" aria-label="取消换装并返回"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="dressTabs" role="group" aria-label="换装分类">
+    <button data-hanger="clothes" aria-pressed="true">服装</button>
+    <button data-hanger="accent" aria-pressed="false">配饰</button>
+    <button data-hanger="traits" aria-pressed="false">外貌</button>
+  </div>
+  <div id="dressParts"></div>
+  <div class="dressTools">
+   <button id="dressRotate" title="旋转角色"><svg viewBox="0 0 24 24"><path d="M5 9a9 4 0 1 1-1 5M5 5v4H1M12 4v12"/></svg>转身</button>
+   <button id="dressRecall">上次保存</button>
+   <button id="dressReset">还原</button>
+  </div>
+  <div class="dressFoot">
+    <button id="dressCancel">取消</button>
+    <button id="dressSave">保存并使用</button>
+  </div>
+ </section>
+ <div class="dresserNote" id="dressNote" role="status"></div>
+
+ <div class="entryPlace"><svg aria-hidden="true"><use href="#pin"/></svg><span id="gateName">东门</span></div>
+</section>
+
+<div id="loading"><div><img src="./cugb-crest.png" alt="中国地质大学校徽"><h2><span>欢迎来到</span>中国地质大学（北京）</h2><div id="loadline"><i></i></div><p><span id="stage">正在连接校园</span><b id="pct">0%</b></p><button id="retry" hidden>重新载入</button></div>
+<footer id="bootNote">
+ <div class="bootDisclaimer">当前版本仍在开发中，不代表最终品质。</div>
+ <div class="bootInvite"><span>欢迎各位同学加群，拍摄并分享校园实景照片，帮助完善地图。</span>
+  <button type="button" id="bootCopy" aria-label="复制 QQ 群号 1046708502"><span>QQ 群</span><strong id="bootGroup">1046708502</strong>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+   <span id="bootCopyLabel" aria-live="polite">复制</span>
+  </button>
+ </div>
+</footer>
+
+</div>
+<script>
+// Keep both copy buttons usable before the 3D engine has initialized.
+;(()=>{
+ const $=id=>document.getElementById(id)
+ const group=$('photoGroupId')
+ group.onclick=()=>group.select()
+ function install(button,number,label,feedback){
+  const prompt=label.textContent,hint=feedback?.textContent
+  let timer
+  button.onclick=async()=>{
+   const value=number.value||number.textContent
+   let copied=false
+   try{await navigator.clipboard.writeText(value);copied=true}
+   catch{
+    if(number.select){
+     number.focus({preventScroll:true});number.select();number.setSelectionRange(0,value.length)
+    }else{
+     const range=document.createRange();range.selectNodeContents(number)
+     const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)
+    }
+    try{copied=document.execCommand('copy')}catch{}
+   }
+   clearTimeout(timer)
+   if(feedback){
+    feedback.classList.toggle('copied',copied)
+    feedback.textContent=copied?'群号已复制，打开 QQ 的「找群」即可粘贴。':'已选中群号，请长按或按 Ctrl+C 复制，再到 QQ 找群。'
+   }
+   label.textContent=copied?'已复制':feedback?prompt:'请手动复制'
+   label.classList.toggle('copied',copied)
+   timer=setTimeout(()=>{
+    if(feedback){feedback.textContent=hint;feedback.classList.remove('copied')}
+    label.textContent=prompt;label.classList.remove('copied')
+   },4500)
+  }
+ }
+ install($('bootCopy'),$('bootGroup'),$('bootCopyLabel'))
+ install($('copyPhotoGroup'),group,$('copyPhotoGroup').querySelector('span'),$('photoFeedback'))
+})()
+
+</script>
+<script type="module" src="./src/main.js?v=z1-layout1"></script>
+</body>
+</html>
