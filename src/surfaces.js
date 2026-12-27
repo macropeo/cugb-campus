@@ -3,13 +3,16 @@ import {loadWalls,bakedWall} from './wall-light.js'
 import {glazing} from './glazing.js'
 import {lawnTone} from './lawn.js'
 import * as T from 'three'
-import {get,textureArray} from './stream.js?v=mobile3'
+import {get,textureArray} from './stream.js?v=map4'
 import {bytes} from './transfer.js?v=mobile3'
 import {updateClock} from './sun.js'
 const vert=`
 bool isPerspectiveMatrix(mat4 m){return m[2][3]==-1.0;}
  #include <logdepthbuf_pars_vertex>
 attribute vec4 surface;
+#ifndef USE_INSTANCING
+ attribute float cellCode;
+#endif
 attribute vec4 pigment;
 #ifdef LIBRARY_BOXES
  attribute vec4 lowUV;
@@ -29,6 +32,13 @@ void main(){
  plantKind=finish>=23&&finish<=29?finish:0;
  if(plantKind>0)finish=5;
  pos=position;
+ #ifndef USE_INSTANCING
+  if(cellCode>0.){
+   int high=int(cellCode)-1;
+   vec3 upper=vec3(float(high&63),float((high>>6)&15),float(high>>10));
+   pos=modelMatrix[3].xyz+upper*4.+position*(1./16384.);
+  }
+ #endif
  norm=surface.xyz;
  #ifdef USE_INSTANCING
   pos=(instanceMatrix*vec4(position,1.)).xyz;
@@ -49,7 +59,7 @@ void main(){
  #else
   texcoord=vec2(uv.x,1.-uv.y);
  #endif
- gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  #include <logdepthbuf_vertex>
 }
 `
@@ -826,7 +836,7 @@ export async function lighting(scene,small,progress){
  }
  const [images,lights,overlays]=await Promise.all([get('textures.json'),get('lights.json'),get('crest.json')])
  const normals=images.filter(i=>i.normal)
- const compatible=()=>import('./maps-mobile.js?v=mobile3').then(m=>m.mobileLayers(images,normals,progress,small))
+ const compatible=()=>import('./maps-mobile.js?v=map4').then(m=>m.mobileLayers(images,normals,progress,small))
  const atlas=small||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined'
   ?compatible()
   :Promise.all([textureArray(images,768,false,progress),textureArray(normals,512,true)]).catch(compatible)
@@ -846,6 +856,8 @@ export async function lighting(scene,small,progress){
  updateClock(u,12)
  const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide})
  const depth=new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:depthFrag,side:T.DoubleSide,colorWrite:false})
+ mat.defaultAttributeValues.cellCode=[0]
+ depth.defaultAttributeValues.cellCode=[0]
  mat.bindWall=walls.bind
  scene.add(skyDome(u),glow(lights,u))
  return {mat,depth,u}

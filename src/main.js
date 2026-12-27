@@ -4,8 +4,8 @@ import {sportsHub} from './sports/games.js?v=field1'
 import {entrance} from './entry.js?v=mobile3'
 import {setupMenu} from './menu.js?v=field1'
 import * as T from 'three'
-import {Stream,get} from './stream.js?v=mobile3'
-import {lighting} from './surfaces.js?v=mobile3'
+import {Stream,get} from './stream.js?v=map4'
+import {lighting} from './surfaces.js?v=map4'
 import {updateClock,clockShadow,hhmm,readTime,clamp,period,civilTime,day,daylight} from './sun.js'
 import {loadWalk,controller} from './navigation.js?v=mobile3'
 import {environment,seasonOf,seasons,weather,dates} from './climate.js'
@@ -150,6 +150,7 @@ async function boot(){
  ])
  progress(.31,'准备校园场景')
  const stream=new Stream(desc,scene,mat,small)
+ stream.mainPass=true
  addEventListener('online',()=>{
   for(const j of stream.failed.splice(0))if(j.state==='failed'){j.state='off';j.attempts=0;j.recoveries=0}
   stream.stamp=-1000
@@ -730,6 +731,7 @@ async function boot(){
   facade.capture(now,force)
   reflection.capture(now,force)
   force=false
+  stream.clipMain(cam)
   contact.begin(s.quality)
   renderer.render(scene,cam)
   s.tri=renderer.info.render.triangles;s.draws=renderer.info.render.calls

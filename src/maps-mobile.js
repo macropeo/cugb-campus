@@ -1,9 +1,30 @@
 import * as T from 'three'
-import {bytes,unpack} from './transfer.js?v=mobile3'
+import {bytes} from './transfer.js?v=mobile3'
 
-// The same 384/256 px layers as the original mobile renderer. No worker canvas required.
-// A sheet is either the original WebP or a lossless copy of its decoded mobile pixels.
-// Alpha-bearing copies travel as raw gzip so a second premultiply cannot shift leaf edges.
+// Two opaque planes keep straight RGB and alpha bytes independent of
+// premultiplication. Check the reconstructed layer before using it.
+async function readPixels(view,checksum){
+ const image=await createImageBitmap(new Blob([view],{type:'image/webp'}))
+ const sheet=document.createElement('canvas')
+ try{
+  if(image.width!==384||image.height!==768)throw Error('尺寸不正确')
+  sheet.width=384;sheet.height=768
+  const ctx=sheet.getContext('2d',{willReadFrequently:true})
+  ctx.drawImage(image,0,0)
+  const pixels=ctx.getImageData(0,0,384,768).data
+  const half=pixels.length>>1
+  for(let i=3;i<half;i+=4)pixels[i]=pixels[half+i-3]
+  let a=1,b=0
+  for(let i=0;i<half;){
+   const end=Math.min(i+4096,half)
+   for(;i<end;i++){a+=pixels[i];b+=a}
+   a%=65521;b%=65521
+  }
+  if(((b<<16|a)>>>0)!==checksum)throw Error('像素校验错误')
+  return pixels.buffer.slice(0,half)
+ }finally{image.close?.();sheet.width=sheet.height=1}
+}
+
 function layerReader(size,count){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=size
@@ -47,21 +68,28 @@ export async function mobileLayers(images,normals,progress,mobile){
  const layers=[layerReader(mobile?384:768,images.length),layerReader(mobile?256:512,normals.length)]
  const total=images.length+normals.length
  let high=0
- const packageBytes=10020643,transferred=new Float64Array(8)
+ const packageBytes=9023954,transferred=new Float64Array(8)
  function update(){
   const n=layers[0].filled.size+layers[1].filled.size
   const v=Math.max(n/total,Math.min(.95,transferred.reduce((a,b)=>a+b,0)/packageBytes)*.87)
   if(v>high){high=v;progress(v)}
  }
  async function bundle(i){
-  const buf=await bytes('./assets/mobile/maps-1-'+i+'.bin',{report:n=>{transferred[i]=n;update()}})
+  const buf=await bytes('./assets/mobile/maps-2-'+i+'.bin',{report:n=>{transferred[i]=n;update()}})
   const header=new DataView(buf)
-  if(header.getUint32(0,true)!==0x31585554)throw Error('材质包版本错误')
+  if(header.getUint32(0,true)!==0x32585554)throw Error('材质包版本错误')
   let pos=8
   for(let n=header.getUint32(4,true);n>0;n--){
    const index=header.getUint16(pos,true),channel=header.getUint16(pos+2,true),length=header.getUint32(pos+4,true)
    pos+=8
-   if(channel===2)layers[0].addPixels(index,await unpack(buf.slice(pos,pos+length)))
+   if(channel===3){
+    try{
+     const content=new Uint8Array(buf,pos+4,length-4)
+     layers[0].addPixels(index,await readPixels(content,header.getUint32(pos,true)))
+    }catch{
+     // With no ImageBitmap, use the ordinary single-image fallback below.
+    }
+   }
    else{
     const blob=new Blob([new Uint8Array(buf,pos,length)],{type:'image/webp'})
     await layers[channel].add(index,blob)
