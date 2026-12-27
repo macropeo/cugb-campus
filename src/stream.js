@@ -1,8 +1,9 @@
 import * as T from 'three'
-import {bytes} from './transfer.js?v=mobile2'
-const worker=()=>new Worker(new URL('./decode.js?v=mobile2',import.meta.url),{type:'module'})
+import {bytes} from './transfer.js?v=mobile3'
+const worker=()=>globalThis.campusWorker?.()||new Worker(new URL('./decode.js?v=mobile3',import.meta.url),{type:'module'})
 export async function get(url,kind='json'){
- const data=await bytes('./assets/'+url)
+ if(kind==='json'&&Object.hasOwn(globalThis.campusManifests||{},url))return globalThis.campusManifests[url]
+ const data=await bytes('./assets/'+url,{essential:!url.startsWith('mobile/')})
  if(kind==='arrayBuffer')return data
  const text=new TextDecoder().decode(data)
  return kind==='json'?JSON.parse(text):text
@@ -28,7 +29,9 @@ export function asMesh(part,buffer,base,mat,copies=0){
  const pos=new T.BufferAttribute(new Float32Array(buffer,base,v*3),3)
  const attr=new T.BufferAttribute(new Int8Array(buffer,base+12*v,v*4),4,true)
  const color=new T.BufferAttribute(new Uint8Array(buffer,base+16*v,v*4),4,true)
- const uv=new T.Float16BufferAttribute(new Uint16Array(buffer,base+20*v,v*2),2)
+ // Float16BufferAttribute normally copies its input. Use the aligned decoder view directly.
+ const uv=new T.Float16BufferAttribute(0,2)
+ uv.array=new Uint16Array(buffer,base+20*v,v*2);uv.count=v
  const index=new T.BufferAttribute(new Uint32Array(buffer,base+24*v,part.i),1)
  g.setAttribute('position',pos);g.setAttribute('surface',attr);g.setAttribute('pigment',color)
  g.setAttribute('uv',uv);g.setIndex(index)
@@ -43,6 +46,7 @@ export function asMesh(part,buffer,base,mat,copies=0){
  o.matrixAutoUpdate=false;o.updateMatrix()
  return o
 }
+function releaseGeometry(){this.array=null}
 function dist(a,p){
  const x=Math.max(0,a[0]-p.x,p.x-a[3]),y=Math.max(0,a[1]-p.y,p.y-a[4]),z=Math.max(0,a[2]-p.z,p.z-a[5])
  return Math.sqrt(x*x+y*y+z*z)
@@ -125,15 +129,10 @@ export class Stream {
   let off=0
   for(const part of j.parts){
    const mesh=asMesh(part,data,off,this.mat,j.grove?.slots.length||0)
-   // Static geometry has a surveyed bounding box and never needs CPU readback.
-   // Keep the dynamic instance matrices, but release immutable arrays after GPU upload.
-   if(this.small){
-    const g=mesh.geometry
-    if(part.n<65536)g.setIndex(new T.BufferAttribute(new Uint16Array(g.index.array),1))
-    for(const attr of [...Object.values(g.attributes),g.index]){
-     attr.onUpload(function(){this.array=null})
-    }
-   }
+   // Static bounds are exported. Both renderers can release CPU-only storage after upload.
+   const g=mesh.geometry
+   if(part.n<65536&&g.index.array.BYTES_PER_ELEMENT!==2)g.setIndex(new T.BufferAttribute(new Uint16Array(g.index.array),1))
+   for(const attr of [...Object.values(g.attributes),g.index])attr.onUpload(releaseGeometry)
    if(this.mat.bindWall)this.mat.bindWall(mesh,j.group)
    mesh.name=j.id;mesh.visible=false;mesh.userData.tile=j.id
    mesh.layers.set(0)
@@ -143,7 +142,7 @@ export class Stream {
    off+=part.n*24+part.i*4
   }
   j.state='on';j.attempts=0;j.recoveries=0;j.last=performance.now()
-  j.size=off-(this.small?j.parts.reduce((total,p)=>total+(p.n<65536?p.i*2:0),0):0)
+  j.size=off-j.parts.reduce((total,p)=>total+(p.n<65536?p.i*2:0),0)
   this.memory+=j.size;this.loaded+=1;this.revision++
   
  }
@@ -163,6 +162,21 @@ export class Stream {
     break
    }
   }
+ }
+ retryMissing(){
+  const feedback=globalThis.campusDownload
+  if(!feedback||feedback.done||!this.workers.length)return false
+  if(this.waiting)return true
+  const missed=this.data.filter(j=>j.state==='failed'&&j.wanted)
+  if(!missed.length)return false
+  this.waiting=true
+  const key=Symbol()
+  feedback.pause(key,'tiles/'+missed[0].id,'连接中断').then(()=>{
+   for(const tile of missed){tile.attempts=0;tile.state='off'}
+   this.stamp=-1000;this.errors.length=0;this.waiting=false
+   feedback.release(key)
+  })
+  return true
  }
  refresh(cam,quality=1,force=false){
   const now=performance.now()

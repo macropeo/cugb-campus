@@ -1,13 +1,13 @@
 import {installHudLayout} from './hud-layout.js?v=z1-layout1'
 import {fieldJournal} from './journal/index.js?v=1'
 import {sportsHub} from './sports/games.js?v=field1'
-import {entrance} from './entry.js?v=mobile2'
+import {entrance} from './entry.js?v=mobile3'
 import {setupMenu} from './menu.js?v=field1'
 import * as T from 'three'
-import {Stream,get} from './stream.js?v=mobile2'
-import {lighting} from './surfaces.js?v=mobile2'
+import {Stream,get} from './stream.js?v=mobile3'
+import {lighting} from './surfaces.js?v=mobile3'
 import {updateClock,clockShadow,hhmm,readTime,clamp,period,civilTime,day,daylight} from './sun.js'
-import {loadWalk,controller} from './navigation.js?v=mobile2'
+import {loadWalk,controller} from './navigation.js?v=mobile3'
 import {environment,seasonOf,seasons,weather,dates} from './climate.js'
 import {contactPass} from './contact.js'
 import {wetGround} from './rain.js'
@@ -15,7 +15,7 @@ import {facadeView} from './facades.js'
 import {onTime} from './sun.js'
 import {campusSound} from './sound.js'
 import {characters} from './people/world.js?v=field1'
-import {mapPanel} from './atlas.js?v=mobile2'
+import {mapPanel} from './atlas.js?v=mobile3'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search),world=$('world')
 const captureFrame=params.get('capture')==='1'&&params.get('play')==='0'
@@ -31,6 +31,7 @@ const quality=()=>[0,1,2].includes(+params.get('quality'))&&params.has('quality'
 const time=readTime(params.get('time'))
 const s={ready:false,mode:'fly',quality:quality(),hour:Number.isFinite(time)?time:15.7,rate:params.get('time')==='now'?0:120,playing:params.get('play')!=='0',wind:!params.has('still'),fps:0,draws:0,tri:0,method:'mesh',poi:null,x:0,y:0,z:150,yaw:0,pitch:0}
 let noticeTimer,interfaceTimer,stalled,loadMark=-1,interrupted=false
+const download=globalThis.campusDownload
 function notice(msg,delay=3000){
  const el=$('notice')
  clearTimeout(noticeTimer);el.hidden=false;el.textContent=msg
@@ -38,6 +39,7 @@ function notice(msg,delay=3000){
 }
 function progress(t,label){
  if(interrupted)return
+ if(download){download.render(t,label);return}
  const pct=Math.max(loadMark,Math.floor(t*100))
  if(pct!==loadMark){
   loadMark=pct;clearTimeout(stalled)
@@ -55,10 +57,11 @@ function failed(e){
  interrupted=true;clearTimeout(stalled)
  console.error(e)
  $('loading').classList.remove('done')
+ if(download){download.fail(e.message||'加载未完成，请重新载入');return}
  $('stage').textContent=e.message||'加载未完成，请重新载入'
  $('pct').textContent='';$('retry').hidden=false
 }
-$('retry').onclick=()=>location.reload()
+if(!download)$('retry').onclick=()=>location.reload()
 function setHud(on){
  $('hud').hidden=!on
  $('bringBack').hidden=on||params.has('clean')
@@ -126,6 +129,13 @@ async function boot(){
  let received=0
  const track=(v,label)=>{received+=v;progress(.02+.28*received,label)}
  let materials=0
+ // Published builds stream the original actor arrays separately and in parallel.
+ let profiles=0
+ const profileTask=globalThis.campusProfiles?.load(v=>{
+  const n=Math.max(profiles,Math.min(1,v))
+  track((n-profiles)*.07,'准备人物与服装');profiles=n
+ })||Promise.resolve()
+ if(!globalThis.campusProfiles)track(.07,'准备人物与服装')
  const [desc,places,walk,{u,mat,depth},routes]=await Promise.all([
   get('scene.json').then(d=>{track(.05,'读取校园布局');return d}),
   get('places.json').then(d=>{track(.025,'定位校门');return d}),
@@ -133,9 +143,10 @@ async function boot(){
   lighting(scene,small,v=>{
    const next=Math.min(1,Math.max(v,materials))
    const step=next-materials;materials=next
-   track(.82*step,'准备天空和建筑材质')
+   track(.75*step,'准备天空和建筑材质')
   }),
-  get('routes.json').then(r=>{track(.02,'准备校园路线');return r})
+  get('routes.json').then(r=>{track(.02,'准备校园路线');return r}),
+  profileTask
  ])
  progress(.31,'准备校园场景')
  const stream=new Stream(desc,scene,mat,small)
@@ -696,7 +707,12 @@ async function boot(){
   }
   if(stream.errors.length&&(!err||!s.ready)){
    err=true
-   if(!s.ready)throw Error('部分校园数据未载入，请检查网络后重试')
+   if(!s.ready){
+    if(download&&stream.retryMissing()){
+     err=false;requestAnimationFrame(loop);return
+    }
+    throw Error('部分校园数据未载入，请检查网络后重试')
+   }
    notice('有部分模型未载入，重新载入可重试',7000)
   }
   if(!s.ready&&stream.progress<.99999){

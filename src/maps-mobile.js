@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {bytes,unpack} from './transfer.js?v=mobile2'
+import {bytes,unpack} from './transfer.js?v=mobile3'
 
 // The same 384/256 px layers as the original mobile renderer. No worker canvas required.
 // A sheet is either the original WebP or a lossless copy of its decoded mobile pixels.
@@ -85,7 +85,7 @@ export async function mobileLayers(images,normals,progress,mobile){
   if(!layers[channel].filled.has(r.index))missing.push([channel,r.index,channel?r.normal:r.file])
  }
  await queue(missing,async([c,index,name])=>{
-  const image=await bytes('./assets/maps/'+name)
+  const image=await bytes('./assets/maps/'+name,{essential:true})
   await layers[c].add(index,new Blob([image],{type:'image/webp'}));update()
  })
  return layers.map(t=>t.finish())

@@ -914,3 +914,49 @@ body.choosing :is(#hud,#bringBack,#notice){visibility:hidden}
  #hud #libToggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 13px);gap:3px;white-space:nowrap}
  #hud #libToggle button{height:36px;min-width:65px}
 }
+
+/* Let the boot content reflow within the device safe area, including Safari landscape. */
+#loading{
+ --edgeL:max(15px,env(safe-area-inset-left));--edgeR:max(15px,env(safe-area-inset-right));
+ padding-inline:var(--edgeL) var(--edgeR);-webkit-text-size-adjust:100%;text-size-adjust:100%;
+ overflow-y:auto;overscroll-behavior:contain
+}
+#loading>div{width:min(100%,640px);min-width:0}
+#loading img{aspect-ratio:950/973;height:auto;object-fit:contain}
+#loading h2{white-space:normal;text-wrap:balance;letter-spacing:.055em;line-height:1.43}
+#loading h2 span{white-space:nowrap}
+#loading p{align-items:baseline;margin-bottom:0;gap:10px;font-variant-numeric:tabular-nums}
+#stage{overflow-wrap:anywhere;min-width:0}
+#pct{flex-shrink:0}
+#bootDetail{display:block;min-height:1.6em;font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums;color:#d4ebff;margin:5px auto 0;text-align:left;max-width:350px}
+#retry{margin-top:9px;min-height:38px}
+#bootNote{max-width:100%;min-width:0}
+@media(max-width:560px){
+ #bootDetail{max-width:min(74vw,310px)}
+ #loading h2{font-size:clamp(17px,5.85vw,27px)}
+}
+@media(max-height:660px){
+ #loading{grid-template-rows:minmax(min-content,1fr) auto;padding-block:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom))}
+ #loading>div{padding-block:5px 9px}
+ #bootNote{position:static;font-size:12px;letter-spacing:0;line-height:1.48}
+ .bootDisclaimer{font-size:13px;letter-spacing:.03em;margin-bottom:5px}
+ .bootInvite{flex-direction:row;gap:6px 12px}
+ #bootCopy{min-height:32px;padding:3px 10px;gap:5px}
+}
+@media(max-height:440px){
+ #loading img{width:clamp(38px,13.3vh,58px);margin-bottom:7px}
+ #loading h2{font-size:clamp(17px,3.45vw,23px);margin:0 0 13px}
+ #loading h2 span{display:inline;font:inherit;letter-spacing:inherit;color:inherit;padding:0}
+ #loading p{margin-top:9px}
+ #bootDetail{margin-top:2px}
+ #retry{margin-top:4px;min-height:34px}
+ #bootNote{font-size:11.5px}
+}
+@media(max-height:345px){
+ #loading>div{padding-block:2px 5px}
+ #loading img{width:37px;margin-bottom:5px}
+ #loading h2{font-size:clamp(15px,3.2vw,19px);margin-bottom:7px}
+ #loading p{margin-top:6px}
+ .bootDisclaimer{margin:0 0 2px}
+ #bootNote{font-size:11px}
+}

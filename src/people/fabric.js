@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bytes} from '../transfer.js?v=mobile3'
 
 // A single draw per actor. Bind-space fibres follow the joint transforms rather than swimming in screen space.
 const code={trousers:1,shoes:2,outerwear:3,head:4,hands:4,forearm:4,eyebrows:5,hair:5,headwear:6,accessories:7,backpack:8}
@@ -34,17 +35,29 @@ export function textile(g,regions,style,gear){
 function tagVertex(tag,index,start,count,k){
  for(let i=start;i<start+count;i++)tag[index[i]]=k
 }
+function avatarMap(url){
+ const texture=new T.Texture()
+ bytes(url).then(async data=>{
+  const ref=URL.createObjectURL(new Blob([data],{type:'image/webp'}))
+  try{
+   texture.image=await new T.ImageLoader().loadAsync(ref)
+   texture.needsUpdate=true
+  }finally{URL.revokeObjectURL(ref)}
+ }).catch(()=>{
+  new T.ImageLoader().load(url,image=>{texture.image=image;texture.needsUpdate=true})
+ })
+ return texture
+}
 let atlas,cloth,detail
 export function getAtlas(){
  if(!atlas){
-   const loader=new T.TextureLoader()
-   cloth=loader.load(new URL('../../actors/cloth-v2.webp',import.meta.url).href)
+   cloth=avatarMap(new URL('../../actors/cloth-v2.webp',import.meta.url).href)
    cloth.colorSpace=T.SRGBColorSpace
-   detail=loader.load(new URL('../../actors/weave-v2.webp',import.meta.url).href)
+   detail=avatarMap(new URL('../../actors/weave-v2.webp',import.meta.url).href)
    for(const m of [cloth,detail]){
      m.flipY=false;m.anisotropy=4;m.wrapS=m.wrapT=T.ClampToEdgeWrapping
    }
-   atlas=new T.TextureLoader().load(new URL('../../actors/features-v2.webp',import.meta.url).href)
+   atlas=avatarMap(new URL('../../actors/features-v2.webp',import.meta.url).href)
    atlas.colorSpace=T.SRGBColorSpace;atlas.flipY=false;atlas.anisotropy=4
    atlas.name='CUGB · makeup, hair and shoes'
    atlas.wrapS=atlas.wrapT=T.ClampToEdgeWrapping

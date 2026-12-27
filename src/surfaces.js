@@ -3,7 +3,8 @@ import {loadWalls,bakedWall} from './wall-light.js'
 import {glazing} from './glazing.js'
 import {lawnTone} from './lawn.js'
 import * as T from 'three'
-import {get,textureArray} from './stream.js'
+import {get,textureArray} from './stream.js?v=mobile3'
+import {bytes} from './transfer.js?v=mobile3'
 import {updateClock} from './sun.js'
 const vert=`
 bool isPerspectiveMatrix(mat4 m){return m[2][3]==-1.0;}
@@ -810,15 +811,28 @@ async function envelopes(){
 }
 export async function lighting(scene,small,progress){
  const loader=new T.TextureLoader()
+ async function texture(path){
+  const data=await bytes(path,{essential:true})
+  const url=URL.createObjectURL(new Blob([data],{type:path.endsWith('.png')?'image/png':'image/webp'}))
+  try{
+   const result=await loader.loadAsync(url)
+   if(path.endsWith('wall-crest.png')){
+    await Promise.all(Array.from(document.querySelectorAll('[data-campus-crest]'),image=>{
+     image.src=url;return image.decode?.().catch(()=>{})
+    }))
+   }
+   return result
+  }finally{URL.revokeObjectURL(url)}
+ }
  const [images,lights,overlays]=await Promise.all([get('textures.json'),get('lights.json'),get('crest.json')])
  const normals=images.filter(i=>i.normal)
- const compatible=()=>import('./maps-mobile.js?v=mobile2').then(m=>m.mobileLayers(images,normals,progress,small))
+ const compatible=()=>import('./maps-mobile.js?v=mobile3').then(m=>m.mobileLayers(images,normals,progress,small))
  const atlas=small||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined'
   ?compatible()
   :Promise.all([textureArray(images,768,false,progress),textureArray(normals,512,true)]).catch(compatible)
  const [[maps,normalTiles],skyPhoto,ambience,lawn,wallCrest,horizon,walls]=await Promise.all([
  atlas,
- loader.loadAsync('./assets/maps/daylight.webp'),loader.loadAsync('./assets/occlusion.webp'),loader.loadAsync('./assets/maps/lawn.webp'),loader.loadAsync('./assets/maps/wall-crest.png'),envelopes(),loadWalls(small)])
+ texture('./assets/maps/daylight.webp'),texture('./assets/occlusion.webp'),texture('./assets/maps/lawn.webp'),texture('./assets/maps/wall-crest.png'),envelopes(),loadWalls(small)])
  wallCrest.colorSpace=T.SRGBColorSpace;wallCrest.anisotropy=8
  skyPhoto.colorSpace=T.SRGBColorSpace
  skyPhoto.wrapS=T.RepeatWrapping

@@ -1,8 +1,8 @@
-import {bytes,unpack} from './transfer.js?v=mobile2'
+import {bytes as fetchBytes,unpack} from './transfer.js?v=mobile3'
 import {MeshoptDecoder as codec} from '../vendor/meshopt_decoder.module.js'
 async function decode(tile){
  const url='../assets/tiles/'+(tile.file||tile.id)+'.pack?v='+tile.bytes
- const data=await bytes(url,{tries:1})
+ const data=tile.packed||await fetchBytes(url,{tries:1})
  const buf=data.byteLength===tile.bytes?data:await unpack(data)
  if(buf.byteLength!==tile.bytes)throw Error(tile.id+' 文件长度不一致')
  await codec.ready
@@ -30,9 +30,8 @@ async function atlas({images,size,normal}){
  async function load(){
   while(jobs.length){
    const rec=jobs.shift(),file=normal?rec.normal:rec.file
-   const r=await fetch('../assets/maps/'+file)
-   if(!r.ok)throw Error(file+' HTTP '+r.status)
-   const b=await createImageBitmap(await r.blob(),{resizeWidth:size,resizeHeight:size,resizeQuality:'high'})
+   const raw=await fetchBytes('../assets/maps/'+file)
+   const b=await createImageBitmap(new Blob([raw],{type:'image/webp'}),{resizeWidth:size,resizeHeight:size,resizeQuality:'high'})
    ctx.clearRect(0,0,size,size)
    ctx.drawImage(b,0,0,size,size)
    bytes.set(ctx.getImageData(0,0,size,size).data,(rec.index-1)*size*size*4)
