@@ -1,9 +1,11 @@
 import * as T from 'three'
-const worker=()=>new Worker(new URL('./decode.js',import.meta.url),{type:'module'})
+import {bytes} from './transfer.js?v=mobile2'
+const worker=()=>new Worker(new URL('./decode.js?v=mobile2',import.meta.url),{type:'module'})
 export async function get(url,kind='json'){
- const r=await fetch('./assets/'+url)
- if(!r.ok)throw Error(url+' 加载失败 '+r.status)
- return r[kind]()
+ const data=await bytes('./assets/'+url)
+ if(kind==='arrayBuffer')return data
+ const text=new TextDecoder().decode(data)
+ return kind==='json'?JSON.parse(text):text
 }
 export function textureArray(images,size,normal=false,progress=()=>{}){
  return new Promise((done,fail)=>{
@@ -60,14 +62,15 @@ export class Stream {
    const part=t.parts[0],kind=part.kind,
       base=kind.endsWith('0'),group=t.id.split('_')[0],tri=part.i/3
    const bb=new T.Box3(new T.Vector3(...part.box.slice(0,3)),new T.Vector3(...part.box.slice(3)))
-   return {...t,grove:this.groves.get(group),group,kind,base,tri,bb,box:part.box,state:'off',last:0,priority:0,meshes:[],attempts:0}
+   return {...t,grove:this.groves.get(group),group,kind,base,tri,bb,heavy:part.n*24+part.i*4>12000000,box:part.box,state:'off',last:0,priority:0,meshes:[],attempts:0}
   })
   this.small=small;this.scene=scene;this.mat=mat
   this.active=0;this.loaded=0;this.received=0;this.tri=0;this.pending=[];this.workers=[]
-  this.revision=0;this.stamp=-1;this.memory=0;this.errors=[];this.frame=0
+  this.revision=0;this.stamp=-1;this.memory=0;this.errors=[];this.failed=[];this.frame=0
   this.distance=2;this.libraryMode=false;this.progress=0;this.baseSize=this.data.filter(x=>x.base).reduce((s,x)=>s+x.bytes,0)
   this.byId=new Map(this.data.map(x=>[x.id,x]));this.view=new T.Frustum()
-  this.capacity=Math.min(small?2:4,Math.max(2,(navigator.hardwareConcurrency||4)>>1))
+  this.capacity=small?2:Math.min(4,Math.max(2,(navigator.hardwareConcurrency||4)>>1))
+  this.workerFailures=0
   for(let i=0;i<this.capacity;i++)this.makeWorker()
  }
  makeWorker(){
@@ -77,22 +80,60 @@ export class Stream {
    let j=w.job;w.job=null;this.active--
    if(m.error){this.fail(j,m.error)}
    else{this.received+=j.bytes;this.pending.push([j,m.data]);j.state='decoded'}
+   // The mesh decoder retains its largest WASM allocation. Retire an unusually
+   // large decoder before a second trip across the campus.
+   if(this.small&&m.data?.byteLength>24*1048576)this.replace(w)
    this.dispatch()
   }
-  w.onerror=e=>{if(w.job){this.fail(w.job,e.message);this.active--}w.terminate();this.workers.splice(this.workers.indexOf(w),1);if(!this.errors.length)this.makeWorker()}
+  w.onerror=e=>{
+   e.preventDefault()
+   const msg=e.message||'浏览器未能启动模型解码'
+   if(w.job){this.fail(w.job,msg);this.active--;w.job=null}
+   if(++this.workerFailures<=3)this.replace(w)
+   else{
+    w.terminate();this.workers=this.workers.filter(v=>v!==w)
+    if(!this.workers.length)this.errors.push(msg)
+   }
+   this.stamp=-1000
+  }
+ }
+ replace(w){
+  w.terminate();this.workers=this.workers.filter(v=>v!==w);this.makeWorker()
  }
  fail(j,msg){
   j.state='off';j.attempts++
   if(j.attempts>2){
-   j.state='failed';this.errors.push(msg);console.error(msg)
+   j.state='failed'
+   if(!this.small||j.required&&!this.opened)this.errors.push(msg)
+   else{
+    this.failed.push(j)
+    const restart=()=>{
+     if(j.state!=='failed')return
+     if(j.wanted&&navigator.onLine!==false&&(!j.recoveries||j.recoveries<2))j.recoveries=(j.recoveries||0)+1
+     else if(j.wanted)return
+     j.state='off';j.attempts=0;this.stamp=-1000
+     this.failed=this.failed.filter(f=>f!==j)
+    }
+    setTimeout(restart,5000)
+   }
+   console.error(msg)
   }
   this.stamp=-1000
  }
  attach(j,data){
-  if(!j.base&&!j.wanted){j.state='off';return}
+  if(!j.wanted&&(this.small||!j.base)){j.state='off';return}
   let off=0
   for(const part of j.parts){
    const mesh=asMesh(part,data,off,this.mat,j.grove?.slots.length||0)
+   // Static geometry has a surveyed bounding box and never needs CPU readback.
+   // Keep the dynamic instance matrices, but release immutable arrays after GPU upload.
+   if(this.small){
+    const g=mesh.geometry
+    if(part.n<65536)g.setIndex(new T.BufferAttribute(new Uint16Array(g.index.array),1))
+    for(const attr of [...Object.values(g.attributes),g.index]){
+     attr.onUpload(function(){this.array=null})
+    }
+   }
    if(this.mat.bindWall)this.mat.bindWall(mesh,j.group)
    mesh.name=j.id;mesh.visible=false;mesh.userData.tile=j.id
    mesh.layers.set(0)
@@ -101,8 +142,9 @@ export class Stream {
    this.scene.add(mesh);j.meshes.push(mesh)
    off+=part.n*24+part.i*4
   }
-  j.state='on';j.last=performance.now();j.size=off
-  this.memory+=off;this.loaded+=1;this.revision++
+  j.state='on';j.attempts=0;j.recoveries=0;j.last=performance.now()
+  j.size=off-(this.small?j.parts.reduce((total,p)=>total+(p.n<65536?p.i*2:0),0):0)
+  this.memory+=j.size;this.loaded+=1;this.revision++
   
  }
  evict(j){
@@ -112,10 +154,11 @@ export class Stream {
  dispatch(){
   if(!this.queue)return
   for(const w of this.workers){
-   if(w.job||this.pending.length>12)continue
+   if(w.job||this.pending.length>(this.small?0:12))continue
    while(this.queue.length){
     const j=this.queue.shift()
     if(!j.wanted||j.state!=='off')continue
+    if(this.small&&this.active&&(j.heavy||this.workers.some(v=>v.job?.heavy))){this.queue.unshift(j);break}
     j.state='fetch';w.job=j;this.active++;w.postMessage({id:j.id,file:j.file,bytes:j.bytes,parts:j.parts})
     break
    }
@@ -128,12 +171,14 @@ export class Stream {
    const [j,blob]=this.pending.shift();budget-=blob.byteLength
    this.attach(j,blob)
   }
-  this.dispatch()
-  if(!force&&now-this.stamp<125&&this.prev===this.revision)return
+  if(!force&&now-this.stamp<125&&this.prev===this.revision){this.dispatch();return}
   this.stamp=now;this.prev=this.revision
   cam.updateMatrixWorld()
   this.view.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   const factor=(quality===0?.66:quality===2?1.38:1)*this.distance
+  const far=cam.position.y>92?1700:(quality===0?250:quality===2?580:382)*this.distance
+  const nearRing=Math.max(74,Math.min(155,90+cam.position.y*1.5))
+  const firstRing=cam.position.y>92?Math.min(1050,cam.position.y*1.3+200):Math.max(110,cam.position.y*2.2+70)
   let p=cam.position
   this.queue=[]
   const spare=[]
@@ -160,10 +205,18 @@ export class Stream {
    if(j.state==='on')radius*=1.14
    let near=d<radius
    const visible=frustum||d<Math.min(58,radius)
-   j.wanted=(j.base||(near&&visible))&&!(j.group==='library'&&this.libraryMode)
-   if(j.grove)j.wanted=j.base||j.grove.need[tier]>0||(tier===1&&j.grove.need[2]>0)
+   // Close surroundings include a full turn, contact shadows and reflections.
+   // Retain the original far plane, distant roads, skyline and every detail level.
+   const inView=frustum&&(kind==='r0'||d<far+35)
+   const inRing=d<nearRing||(j.state==='on'&&d<nearRing+24)
+   const surface=!this.small||inView||inRing
+   j.wanted=(j.base?surface:near&&visible)&&!(j.group==='library'&&!veg&&this.libraryMode)
+   if(j.grove)j.wanted=j.base?(!this.small||d<1e8):j.grove.need[tier]>0||(tier===1&&j.grove.need[2]>0)
+   j.required=j.wanted&&j.base&&(!this.small||j.grove||d<46||frustum&&d<firstRing||j.group==='wide'||j.group==='citywide')
+   if(this.small&&j.required&&j.state==='failed'&&!this.opened&&!this.errors.length)this.errors.push(j.id+' 加载失败')
+   if(j.state==='failed'&&this.opened&&j.required&&j.recoveries>=2)j.required=false
    if(j.wanted&&!j.base)candidates.push(j)
-   j.priority=(j.group==='wide'&&j.kind==='r0'?-500:0)+(j.base?d*.18:(tier===1?146:231)+d*.7)+(frustum?0:37)+(j.kind==='r0'?-15:0)
+   j.priority=(this.small?(j.required?-1000:j.base&&frustum&&d<205?-90:!j.base&&d<40?-165:0):0)+(j.group==='wide'&&j.kind==='r0'?-500:0)+(j.base?d*.18:(tier===1?146:231)+d*.7)+(frustum?0:37)+(j.kind==='r0'?-15:0)
   }
   // Keep a bounded detail budget during fast travel. First priority is the closest occupied area.
   candidates.sort((a,b)=>a.range-b.range+(a.show?0:47)-(b.show?0:47)+((a.kind[1]-b.kind[1])*17))
@@ -173,6 +226,15 @@ export class Stream {
    const estimate=j.tri*(j.grove?.need[Number(j.kind[1])]||1)
    if(tris+estimate>cap && j.range>9){j.wanted=false;continue}
    tris+=estimate
+  }
+  if(this.small){
+   // A vegetation tier replaces the previous one. Do not download the intermediate
+   // mesh just to hide it once the chosen high-detail version arrives.
+   for(const j of candidates)if(j.wanted&&!j.grove&&j.kind==='v2'){
+    const middle=this.byId.get(j.group+'_v1')
+    if(middle&&middle.state!=='on')middle.wanted=false
+    if(middle&&j.state==='on')middle.wanted=false
+   }
   }
   const best=new Map()
   for(const j of this.data){
@@ -191,7 +253,6 @@ export class Stream {
     if(job){const mesh=job.meshes[0];mesh.setMatrixAt(mesh.count++,t.matrix)}
    }
   }
-  const far=cam.position.y>92?1700:(quality===0?250:quality===2?580:382)*this.distance
   for(const j of this.data)if(j.state==='on'){
    if(j.grove){
     const mesh=j.meshes[0]
@@ -205,11 +266,11 @@ export class Stream {
   }
   this.count=count
   let req=0,done=0
-  for(const j of this.data)if(j.base&&j.wanted){req+=j.bytes;if(j.state==='on')done+=j.bytes}
+  for(const j of this.data)if(j.required){req+=j.bytes;if(j.state==='on')done+=j.bytes}
   this.progress=done/(req||1)
-  const limit=(this.small?395:quality===2?1320:910)*1048576
+  const limit=(this.small?210:quality===2?1320:910)*1048576
   spare.sort((a,b)=>a.last-b.last)
-  for(const j of spare)if(now-j.last>12500||this.memory>limit)this.evict(j)
+  for(const j of spare)if(now-j.last>(this.small?2400:12500)||this.memory>limit)this.evict(j)
   this.queue.sort((a,b)=>a.priority-b.priority)
   this.dispatch()
  }

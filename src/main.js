@@ -1,13 +1,13 @@
 import {installHudLayout} from './hud-layout.js?v=z1-layout1'
 import {fieldJournal} from './journal/index.js?v=1'
 import {sportsHub} from './sports/games.js?v=field1'
-import {entrance} from './entry.js?v=field1'
+import {entrance} from './entry.js?v=mobile2'
 import {setupMenu} from './menu.js?v=field1'
 import * as T from 'three'
-import {Stream,get} from './stream.js'
-import {lighting} from './surfaces.js'
+import {Stream,get} from './stream.js?v=mobile2'
+import {lighting} from './surfaces.js?v=mobile2'
 import {updateClock,clockShadow,hhmm,readTime,clamp,period,civilTime,day,daylight} from './sun.js'
-import {loadWalk,controller} from './navigation.js?v=z1-layout1'
+import {loadWalk,controller} from './navigation.js?v=mobile2'
 import {environment,seasonOf,seasons,weather,dates} from './climate.js'
 import {contactPass} from './contact.js'
 import {wetGround} from './rain.js'
@@ -15,7 +15,7 @@ import {facadeView} from './facades.js'
 import {onTime} from './sun.js'
 import {campusSound} from './sound.js'
 import {characters} from './people/world.js?v=field1'
-import {mapPanel} from './atlas.js?v=field1'
+import {mapPanel} from './atlas.js?v=mobile2'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search),world=$('world')
 const captureFrame=params.get('capture')==='1'&&params.get('play')==='0'
@@ -26,21 +26,33 @@ if(!captureFrame&&params.has('still')){
  if(history.replaceState)history.replaceState(history.state,'',liveURL)
 }
 const touch=matchMedia('(pointer:coarse)').matches
-const small=touch||navigator.deviceMemory<6
+const small=touch||navigator.deviceMemory<6||(/Android|iPhone|iPod|iPad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const quality=()=>[0,1,2].includes(+params.get('quality'))&&params.has('quality')?+params.get('quality'):small?0:1
 const time=readTime(params.get('time'))
 const s={ready:false,mode:'fly',quality:quality(),hour:Number.isFinite(time)?time:15.7,rate:params.get('time')==='now'?0:120,playing:params.get('play')!=='0',wind:!params.has('still'),fps:0,draws:0,tri:0,method:'mesh',poi:null,x:0,y:0,z:150,yaw:0,pitch:0}
-let noticeTimer,interfaceTimer
+let noticeTimer,interfaceTimer,stalled,loadMark=-1,interrupted=false
 function notice(msg,delay=3000){
  const el=$('notice')
  clearTimeout(noticeTimer);el.hidden=false;el.textContent=msg
  noticeTimer=setTimeout(()=>el.hidden=true,delay)
 }
 function progress(t,label){
- const pct=Math.floor(t*100)
+ if(interrupted)return
+ const pct=Math.max(loadMark,Math.floor(t*100))
+ if(pct!==loadMark){
+  loadMark=pct;clearTimeout(stalled)
+  if(pct<100)stalled=setTimeout(()=>{
+   if(!s.ready&&!interrupted){
+    $('stage').textContent=navigator.onLine===false?'网络已断开，联网后可重试':'网络较慢，仍在加载…'
+    $('retry').hidden=false
+   }
+  },14000)
+  $('retry').hidden=true
+ }
  $('loadline').firstChild.style.width=pct+'%';$('pct').textContent=pct+'%';$('stage').textContent=label
 }
 function failed(e){
+ interrupted=true;clearTimeout(stalled)
  console.error(e)
  $('loading').classList.remove('done')
  $('stage').textContent=e.message||'加载未完成，请重新载入'
@@ -69,7 +81,9 @@ function setTime(t,play=false){
 }
 function toggleTime(){s.playing=!s.playing;clockUI()}
 async function boot(){
+ window.clearTimeout(window.campusBootTimer)
  progress(.02,'读取校园数据')
+ if(typeof DecompressionStream==='undefined')throw Error('请用支持地图解压的新版系统浏览器打开')
  let climate
  const symbols={clear:'sun',clouds:'cloud',overcast:'cloud',mist:'mist',rain:'rainCloud',shower:'rainCloud',snow:'snowflake'}
  // The compact controls and the settings dialog read the same simulation state.
@@ -104,10 +118,31 @@ async function boot(){
   renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize)
- world.addEventListener('webglcontextlost',e=>{e.preventDefault();notice('图形设备暂时不可用，正在恢复…',30000)})
- world.addEventListener('webglcontextrestored',()=>location.reload())
- const [desc,places,walk,{u,mat,depth}]=await Promise.all([get('scene.json'),get('places.json'),loadWalk(),lighting(scene,small,v=>progress(.025+.28*v,'准备天空和建筑材质'))])
+ // A blind automatic reload after a GPU reset can send Safari into a crash loop.
+ world.addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  failed(Error('图形资源已被浏览器回收，请关闭其他页面后重试'))
+ })
+ let received=0
+ const track=(v,label)=>{received+=v;progress(.02+.28*received,label)}
+ let materials=0
+ const [desc,places,walk,{u,mat,depth},routes]=await Promise.all([
+  get('scene.json').then(d=>{track(.05,'读取校园布局');return d}),
+  get('places.json').then(d=>{track(.025,'定位校门');return d}),
+  loadWalk(small).then(w=>{track(.085,'准备道路与地形');return w}),
+  lighting(scene,small,v=>{
+   const next=Math.min(1,Math.max(v,materials))
+   const step=next-materials;materials=next
+   track(.82*step,'准备天空和建筑材质')
+  }),
+  get('routes.json').then(r=>{track(.02,'准备校园路线');return r})
+ ])
+ progress(.31,'准备校园场景')
  const stream=new Stream(desc,scene,mat,small)
+ addEventListener('online',()=>{
+  for(const j of stream.failed.splice(0))if(j.state==='failed'){j.state='off';j.attempts=0;j.recoveries=0}
+  stream.stamp=-1000
+ })
  climate=environment(scene,walk,s,u,small,params.has('still'))
  climate.apply(s.season,params.get('weather'))
  $('weather').value=s.weather;setDate(daylight.date)
@@ -127,7 +162,7 @@ async function boot(){
   const e=$(id);e.selectedIndex=(e.selectedIndex+1)%e.length;e.onchange()
   notice(e.options[e.selectedIndex].textContent,1100)
  }
- const people=characters(scene,cam,s,walk,u,params,await get('routes.json'),small,notice)
+ const people=characters(scene,cam,s,walk,u,params,routes,small,notice)
  const sound=campusSound(s,walk,people,u,params,notice)
  const reflection=wetGround(renderer,scene,cam,s,walk,stream,u,small)
  const facade=await facadeView(renderer,scene,cam,s,stream,u,small)
@@ -294,8 +329,8 @@ async function boot(){
  })
  async function method(code){
   if(code===true||code==='code'){
-   libPromise??=import('./library.js').then(({makeLibrary})=>makeLibrary(mat))
-   lib=await libPromise
+   libPromise??=import('./library.js?v=parts2').then(({makeLibrary})=>makeLibrary(mat))
+   try{lib=await libPromise}catch(e){libPromise=null;throw e}
    if(!lib.parent)scene.add(lib)
    lib.visible=true;stream.libraryMode=true;s.method='code'
   }else{
@@ -614,7 +649,9 @@ async function boot(){
    viewUI();people.resetHero()
  }
  if(params.has('clean'))setHud(false)
- if(trial&&params.get('method')==='code')await method('code')
+ if(trial&&params.get('method')==='code'){
+  try{await method('code')}catch{notice('代码模型暂时无法载入，已切回原模型',7500)}
+ }
  const entry=entrance({s,params,world,cam,nav,people,by,map,viewUI,refresh(){force=true},stream})
  const sports=sportsHub({world,scene,people,nav,s,cam,sound,stream,viewUI,map,refresh(){force=true}})
  const journal=fieldJournal({world,scene,people,nav,s,cam,sound,stream,viewUI,map,notice,go,mode,movePoint,walk,places,renderer,setTime,setWeather,setSeason,sports,setThird,refresh(){force=true}})
@@ -637,10 +674,11 @@ async function boot(){
   }
   if(!s.welcoming&&!$('hud').hidden&&!sports.opened&&!journal.opened)map.radar()
  }
- let last=performance.now(),lastPrint=-1,err=false
+ let last=performance.now(),lastPrint=-1,err=false,prepared=false
  clockUI()
  function loop(now){
   const dt=Math.max(0,(now-last)*.001);last=now
+  if(interrupted)return
   if(document.hidden){requestAnimationFrame(loop);return}
   if((settings.open||hudEditor.open||journal.opened&&!journal.shooting||$('atlas').open)&&!force&&stream.stable&&now-lastPrint<85){requestAnimationFrame(loop);return}
   lastPrint=now
@@ -653,13 +691,21 @@ async function boot(){
   people.update(journal.opened&&!journal.shooting?0:Math.min(.065,dt))
   sound.tick(Math.min(.065,dt))
   stream.refresh(cam,s.quality,force)
-  if(stream.errors.length&&!err){
+  if(stream.failed.length&&s.ready&&!err){
+   err=true;notice('部分模型未载入，恢复网络后将重试',5000)
+  }
+  if(stream.errors.length&&(!err||!s.ready)){
    err=true
-   if(!s.ready)throw Error('分块载入异常，请检查本机服务后重新载入')
+   if(!s.ready)throw Error('部分校园数据未载入，请检查网络后重试')
    notice('有部分模型未载入，重新载入可重试',7000)
   }
   if(!s.ready&&stream.progress<.99999){
    progress(.31+.6*stream.progress,'铺设道路、建筑和绿地');requestAnimationFrame(loop);return
+  }
+  if(!s.ready&&!prepared){
+   prepared=true
+   progress(.93,'准备光影和人物')
+   requestAnimationFrame(loop);return
   }
   if(lib&&lib.visible&&s.method==='mesh'&&stream.byId.get('library_s0')?.state==='on'){lib.visible=false;rev++}
   climate.update(Math.min(dt,.08))
@@ -675,8 +721,8 @@ async function boot(){
   journal.afterRender()
   if(!s.ready){
    progress(.98,'进入校园')
-   if(stream.stable||now-frameInfo.now>8000){
-    progress(1,'');s.ready=true;frameInfo.now=frameInfo.reveal=now;frameInfo.frames=0
+   if(small||stream.stable||now-frameInfo.now>8000){
+    progress(1,'');s.ready=true;stream.opened=true;frameInfo.now=frameInfo.reveal=now;frameInfo.frames=0
     $('loading').classList.add('done');if(s.welcoming)$('welcome').querySelector('[aria-pressed=true]').focus({preventScroll:true});else world.focus({preventScroll:true})
     if(params.has('sport')&&!s.welcoming)sports.select(params.get('sport'))
     else if(params.has('map')&&!s.welcoming)open()

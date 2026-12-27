@@ -7,8 +7,9 @@
  <meta name="theme-color" content="#004E98">
  <title>中国地质大学（北京） · 校园漫游</title>
  <link rel="icon" href="./cugb-crest.png" type="image/png">
+ <link rel="modulepreload" href="./src/campus-f984f00c538a.js">
  <link rel="stylesheet" href="./campus.css">
-<link rel="stylesheet" href="./style.css?v=z1-layout1">
+<link rel="stylesheet" href="./style.css?v=mobile2">
  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
  <link rel="stylesheet" href="./sports.css?v=1">
  <link rel="stylesheet" href="./journal.css?v=1">
@@ -224,7 +225,7 @@
  <div class="entryPlace"><svg aria-hidden="true"><use href="#pin"/></svg><span id="gateName">东门</span></div>
 </section>
 
-<div id="loading"><div><img src="./cugb-crest.png" alt="中国地质大学校徽"><h2><span>欢迎来到</span>中国地质大学（北京）</h2><div id="loadline"><i></i></div><p><span id="stage">正在连接校园</span><b id="pct">0%</b></p><button id="retry" hidden>重新载入</button></div>
+<div id="loading"><div><img src="./cugb-crest.png" alt="中国地质大学校徽"><h2><span>欢迎来到</span>中国地质大学（北京）</h2><div id="loadline"><i></i></div><p><span id="stage">正在下载启动程序</span><b id="pct">1%</b></p><button id="retry" hidden>重新载入</button></div>
 <footer id="bootNote">
  <div class="bootDisclaimer">当前版本仍在开发中，不代表最终品质。</div>
  <div class="bootInvite"><span>欢迎各位同学加群，拍摄并分享校园实景照片，帮助完善地图。</span>
@@ -276,6 +277,50 @@
 })()
 
 </script>
-<script type="module" src="./src/main.js?v=z1-layout1"></script>
+<script>
+(function(){
+ var stage=document.getElementById('stage'),pct=document.getElementById('pct'),retry=document.getElementById('retry')
+ var start=Date.now(),attempt=0,ended=false,label='正在下载启动程序'
+ var moduleURL='./src/main.js?v=mobile2',bundle='./src/campus-f984f00c538a.js'
+ function pending(){return !ended&&pct.textContent==='1%'}
+ function stop(message){
+  if(!pending())return
+  ended=true
+  clearTimeout(window.campusBootTimer)
+  stage.textContent=message
+  pct.textContent=''
+  retry.hidden=false
+ }
+ function tick(){
+  if(!pending())return
+  var sec=Math.floor((Date.now()-start)/1000),offline=navigator.onLine===false
+  stage.textContent=offline?'网络已断开，联网后请重试':label+(sec>=4?' · '+sec+' 秒':'')
+  retry.hidden=!offline&&sec<14
+  window.campusBootTimer=setTimeout(tick,1000)
+ }
+ function launch(){
+  if(!pending())return
+  var script=document.createElement('script')
+  if(!('noModule' in script)){stop('请用新版 Safari 或 Chrome 打开');return}
+  script.type='module'
+  script.src=bundle&&attempt<2?bundle+(attempt?'?retry='+Date.now():''):moduleURL+(attempt?'&retry='+Date.now():'')
+  script.onerror=function(){
+   if(!pending())return
+   if(navigator.onLine===false){stop('网络已断开，联网后请重试');return}
+   if(++attempt>(bundle?2:1)){stop('启动文件下载失败，请重试或用系统浏览器打开');return}
+   label=attempt===2?'正在加载备用程序':'正在重新连接校园'
+   stage.textContent=label
+   setTimeout(launch,attempt===1?800:100)
+  }
+  script.onload=function(){if(pending())stop('启动程序未能运行，请用新版浏览器打开')}
+  document.head.appendChild(script)
+ }
+ retry.onclick=function(){location.reload()}
+ document.getElementById('loadline').firstChild.style.width='1%'
+ tick()
+ launch()
+})()
+</script>
+<noscript>请在浏览器中开启 JavaScript 后重新载入。</noscript>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import {unpack} from './transfer.js?v=mobile2'
 import {installLook} from './look.js'
 import {get} from './stream.js'
 import {clamp} from './sun.js'
@@ -23,8 +24,29 @@ async function decodeDistrict(data){
   return runs[2*a+1]
  }
 }
-export async function loadWalk(){
- const [grid,packed,extra,district]=await Promise.all([get('walk.json'),get('walk.gz','arrayBuffer'),get('cover.gz','arrayBuffer'),get('district-walk.gz','arrayBuffer').then(decodeDistrict)])
+// Identical 12.5 cm samples, decoded only once per distinct 8×8 pattern.
+async function blocks(grid){
+ const data=await unpack(await get('mobile/ground-1.gz','arrayBuffer'))
+ const [magic,w,h,count]=new Uint32Array(data,0,4)
+ const cols=w/8,n=w*h/64
+ if(magic!==0x38425543||w!==grid.w||h!==grid.h||count<1||count>65536||
+    data.byteLength!==16+2*n+128*count)throw Error('地表索引不匹配')
+ const ids=new Uint16Array(data,16,n),cells=new Uint16Array(data,16+2*n)
+ for(let i=0;i<n;i++)if(ids[i]>=count)throw Error('地表块越界')
+ return (i,j)=>cells[(ids[(j>>3)*cols+(i>>3)]<<6)+((j&7)<<3)+(i&7)]
+}
+async function ground(grid,mobile){
+ if(mobile){
+  try{return await blocks(grid)}catch(e){console.warn('切回原始地表',e.message)}
+ }
+ const buf=await unpack(await get('walk.gz','arrayBuffer'))
+ if(buf.byteLength!==grid.w*grid.h*2)throw Error('地表数据不匹配')
+ const cells=new Uint16Array(buf)
+ return (i,j)=>cells[j*grid.w+i]
+}
+export async function loadWalk(mobile=false){
+ const gridPromise=get('walk.json')
+ const [grid,sample,extra,district]=await Promise.all([gridPromise,gridPromise.then(g=>ground(g,mobile)),get('cover.gz','arrayBuffer'),get('district-walk.gz','arrayBuffer').then(decodeDistrict)])
  const ext=new Uint8Array(extra)
  const cover=new Uint8Array(ext[0]===31&&ext[1]===139?await new Response(new Blob([extra]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():extra)
  if(cover.length!==grid.w*grid.h/4)throw Error('遮挡数据不匹配')
@@ -32,13 +54,9 @@ export async function loadWalk(){
   const i=Math.round((x-grid.x)*grid.s*.5),j=Math.round((y-grid.y)*grid.s*.5)
   return i<0||j<0||i>=grid.w/2||j>=grid.h/2?255:cover[j*grid.w/2+i]
  }
- const v=new Uint8Array(packed)
- const buf=v[0]===31&&v[1]===139?await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():packed
- if(buf.byteLength!==grid.w*grid.h*2)throw Error('地表数据不匹配')
- const cells=new Uint16Array(buf)
  function value(x,y){
   const i=Math.round((x-grid.x)*grid.s),j=Math.round((y-grid.y)*grid.s)
-  return i<0||i>=grid.w||j<0||j>=grid.h?district(x,y):cells[j*grid.w+i]
+  return i<0||i>=grid.w||j<0||j>=grid.h?district(x,y):sample(i,j)
  }
  function closest(x,y,limit=46){
   if(!(value(x,y)&32768))return [x,y]

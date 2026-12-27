@@ -10,6 +10,11 @@ bool isPerspectiveMatrix(mat4 m){return m[2][3]==-1.0;}
  #include <logdepthbuf_pars_vertex>
 attribute vec4 surface;
 attribute vec4 pigment;
+#ifdef LIBRARY_BOXES
+ attribute vec4 lowUV;
+ attribute vec4 highUV;
+ attribute float boxKind;
+#endif
 uniform float windTime,gust;
 varying vec3 pos;
 varying vec3 norm;
@@ -36,7 +41,13 @@ void main(){
   pos.z+=c*.63*cos(.41+b*1.22);
  }
  albedo=4.*pigment.rgb*pigment.rgb;
- texcoord=vec2(uv.x,1.-uv.y);
+ #ifdef LIBRARY_BOXES
+  finish=int(boxKind+.5);
+  vec4 sampleUV=mix(lowUV,highUV,vec4(position.x,1.-position.z,1.-position.z,position.y));
+  texcoord=channel==0?vec2(0.,1.):vec2(abs(norm.x)>.5?sampleUV.y:sampleUV.x,1.-(abs(norm.y)>.5?sampleUV.z:sampleUV.w));
+ #else
+  texcoord=vec2(uv.x,1.-uv.y);
+ #endif
  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
  #include <logdepthbuf_vertex>
 }
@@ -801,8 +812,12 @@ export async function lighting(scene,small,progress){
  const loader=new T.TextureLoader()
  const [images,lights,overlays]=await Promise.all([get('textures.json'),get('lights.json'),get('crest.json')])
  const normals=images.filter(i=>i.normal)
- const [maps,normalTiles,skyPhoto,ambience,lawn,wallCrest,horizon,walls]=await Promise.all([
- textureArray(images,small?384:768,false,progress),textureArray(normals,small?256:512,true),
+ const compatible=()=>import('./maps-mobile.js?v=mobile2').then(m=>m.mobileLayers(images,normals,progress,small))
+ const atlas=small||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined'
+  ?compatible()
+  :Promise.all([textureArray(images,768,false,progress),textureArray(normals,512,true)]).catch(compatible)
+ const [[maps,normalTiles],skyPhoto,ambience,lawn,wallCrest,horizon,walls]=await Promise.all([
+ atlas,
  loader.loadAsync('./assets/maps/daylight.webp'),loader.loadAsync('./assets/occlusion.webp'),loader.loadAsync('./assets/maps/lawn.webp'),loader.loadAsync('./assets/maps/wall-crest.png'),envelopes(),loadWalls(small)])
  wallCrest.colorSpace=T.SRGBColorSpace;wallCrest.anisotropy=8
  skyPhoto.colorSpace=T.SRGBColorSpace

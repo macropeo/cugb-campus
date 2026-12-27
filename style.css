@@ -910,3 +910,7 @@ body.choosing :is(#hud,#bringBack,#notice){visibility:hidden}
 }
 @media(max-height:360px){#loading img{width:42px}#loading h2{font-size:19px;margin-bottom:9px}#loading p{margin-top:7px}#bootNote{font-size:11px}#loading h2 span{display:inline;font:inherit;letter-spacing:inherit;color:inherit;padding:0}}
 @media(max-height:295px){#loading img{width:31px;margin-bottom:5px}#loading>div{padding-block:2px 7px}#loading h2{font-size:16px}}
+@media (orientation:portrait) and (max-width:750px), (max-width:720px) and (max-height:480px) {
+ #hud #libToggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 13px);gap:3px;white-space:nowrap}
+ #hud #libToggle button{height:36px;min-width:65px}
+}

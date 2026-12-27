@@ -1,13 +1,9 @@
+import {bytes,unpack} from './transfer.js?v=mobile2'
 import {MeshoptDecoder as codec} from '../vendor/meshopt_decoder.module.js'
 async function decode(tile){
- const result=await fetch('../assets/tiles/'+(tile.file||tile.id)+'.pack?v='+tile.bytes)
- if(!result.ok)throw Error(tile.id+' HTTP '+result.status)
- // Network packs are optionally lossless gzip. Local and transparently decoded packs work too.
- let buf=await result.arrayBuffer()
- if(buf.byteLength!==tile.bytes && buf.byteLength>=2 && new DataView(buf).getUint16(0)===0x1f8b){
-  const decoded=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
-  buf=await new Response(decoded).arrayBuffer()
- }
+ const url='../assets/tiles/'+(tile.file||tile.id)+'.pack?v='+tile.bytes
+ const data=await bytes(url,{tries:1})
+ const buf=data.byteLength===tile.bytes?data:await unpack(data)
  if(buf.byteLength!==tile.bytes)throw Error(tile.id+' 文件长度不一致')
  await codec.ready
  let total=0

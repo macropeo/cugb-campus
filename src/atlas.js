@@ -5,6 +5,15 @@ export function mapPanel({places,s,go,movePoint,walk,notice}){
  const $=id=>document.getElementById(id)
  const dialog=$('atlas'),mini=$('radar'),m=mini.getContext('2d'),el=$('largeMap'),c=el.getContext('2d')
  const small=new Image(),big=new Image(),town=new Image(),overview=new Image()
+ const handheld=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1
+ // Only decode the 23 and 28 megapixel plan views while a visible zoom level uses them.
+ function prepareCampus(){
+  if(!big.src)big.src='./assets/atlas-Z.webp'
+ }
+ if(handheld)dialog.addEventListener('close',()=>{
+  big.removeAttribute('src');town.removeAttribute('src')
+  el.width=el.height=1
+ })
  const districtPins=[{"id":"blcu","name":"北京语言大学南门","xy":[-383.64,357.87],"cat":7,"q":"北语 北语南门 成府路 089 BLCU 周边 校外","p":[-384.19,330.94,2.18],"t":[-383.64,357.88,4.85],"district":true,"fly":true},{"id":"road-east","name":"学院路","xy":[34,157],"cat":7,"q":"东门 主路 辅路 东侧 周边 校外","p":[63.0,-61.0,9.58],"t":[25.0,55.0,4.03],"district":true,"fly":true},{"id":"road-chengfu","name":"成府路","xy":[-473,333],"cat":7,"q":"中北门 北侧 周边 校外","p":[-514.0,319.0,34.0],"t":[-332.0,336.0,0.6],"district":true,"fly":true},{"id":"road-south2","name":"地大南路","xy":[-517,-145],"cat":7,"q":"南侧 周边 校外","p":[-466.0,-94.0,78.0],"t":[-570.0,-145.0,3.0],"district":true,"fly":true},{"id":"road-west-ext","name":"摇篮路西段","xy":[-780,104],"cat":7,"q":"西侧 109 西门 国际会议中心 周边 校外","p":[-691.0,70.0,46.0],"t":[-798.0,104.0,1.0],"district":true,"fly":true},{"id":"road-westpark","name":"展春园西路","xy":[-1054,118],"cat":7,"q":"西侧 周边 校外","p":[-993.0,19.0,66.0],"t":[-1053.0,176.0,2.0],"district":true,"fly":true},{"id":"road-north4","name":"北四环中路","xy":[-443,-381],"cat":7,"q":"四环路 周边 校外","p":[-345.0,-287.0,78.0],"t":[-506.0,-393.0,3.0],"district":true,"fly":true},{"id":"road-bridge","name":"学院桥","xy":[37,-378],"cat":7,"q":"四环 立交 学院路 周边 校外","p":[106.0,-513.0,85.0],"t":[-3.0,-358.0,4.8],"district":true,"fly":true},{"id":"road-zhixin","name":"志新路","xy":[328,348],"cat":7,"q":"北门外 周边 校外","p":[94,293,72],"t":[243,345,1],"district":true,"fly":true},{"id":"road-west4","name":"北四环西路","xy":[-1118,-398],"cat":7,"q":"四环路 周边 校外","p":[-1197.0,-469.0,68.0],"t":[-1057.0,-396.0,4.0],"district":true,"fly":true},{"id":"road-wangzhuang","name":"王庄路","xy":[-1067,551],"cat":7,"q":"西北 周边 校外","p":[-1002,304,85],"t":[-1074,421,1],"district":true,"fly":true},{"id":"bus-0","name":"成府路口南站","xy":[16.69,45.3],"cat":7,"q":"学院路 公交 站台 候车亭 周边 校外","p":[26.49,41.3,2.59],"t":[16.69,45.3,1.5],"district":true,"fly":true},{"id":"bus-4","name":"中国地质大学站","xy":[-202.91,322.79],"cat":7,"q":"成府路 公交 站台 候车亭 周边 校外","p":[-198.91,332.59,2.59],"t":[-202.91,322.79,1.5],"district":true,"fly":true},{"id":"bus-6","name":"北京语言大学站","xy":[-631.8,321.52],"cat":7,"q":"成府路 公交 站台 候车亭 周边 校外","p":[-627.8,331.32,2.59],"t":[-631.8,321.52,1.5],"district":true,"fly":true},{"id":"west-site","name":"西区危改地块","xy":[-915,224],"cat":7,"q":"西区 住宅 工地 周边 校外","p":[-726,64,79],"t":[-893,199,5],"district":true,"fly":true},{"id":"city-run-north","name":"北侧街区","xy":[-518,578],"cat":7,"q":"建筑 远景 周边 校外","p":[-413,391,142],"t":[-502,574,4],"district":true,"fly":true},{"id":"city-run-east","name":"东侧街区","xy":[305,6],"cat":7,"q":"建筑 远景 周边 校外","p":[12,142,92],"t":[169,39,3],"district":true,"fly":true},{"id":"road-south-east","name":"东南街区","xy":[334,-535],"cat":7,"q":"建筑 远景 周边 校外","p":[280.0,-477.0,109.0],"t":[68.0,-312.0,2.0],"district":true,"fly":true}]
  const inside=(u,v)=>u>=-704&&u<=16&&v>=-165&&v<=333
  const bounds=(u,v)=>u>=-1313&&u<=631&&v>=-683&&v<=878
@@ -103,6 +112,7 @@ export function mapPanel({places,s,go,movePoint,walk,notice}){
  }
  function draw(){
   if(!dialog.open||!W)return
+  if(z>=2.4)prepareCampus()
   const img=big.naturalWidth&&z>=2.4?big:small
   x=clamp(x,-1324,642);y=clamp(y,-694,889)
   c.fillStyle='#e5edf6';c.fillRect(0,0,W,H)
@@ -250,7 +260,7 @@ export function mapPanel({places,s,go,movePoint,walk,notice}){
    x=(goal[0]+s.x)/2;y=(goal[1]+s.y)/2
    z=clamp(Math.min(W/(dx+128),H/(dy+128)),base,5);draw()
   }
-  if(!big.src)big.src='./assets/atlas-Z.webp'
+  if(!handheld)prepareCampus()
   el.focus({preventScroll:true})
  }
  $('query').oninput=()=>{

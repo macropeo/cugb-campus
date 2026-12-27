@@ -4,7 +4,8 @@ const TAU=2*Math.PI,PI=Math.PI,cos=Math.cos,sin=Math.sin
 const unit=a=>{const n=Math.hypot(...a)||1;return a.map(i=>i/n)}
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-const section=()=>({p:[],s:[],c:[],uv:[],i:[]})
+// One set of vertices for all repeated rectangular components in each band.
+const section=()=>({p:[],s:[],c:[],uv:[],i:[],boxes:[],inks:[],samples:[]})
 const lo=section(),hi=section(),fine=section()
 let X,palette,partCount=0,pieces=0
 let finish,k,band
@@ -37,6 +38,15 @@ function hexa(a,b,c,d,e,f,g,h){
 function box(m,x0,x1,y0,y1,z0,z1,dx=0,dy=0){
  const w=x1-x0,d=y1-y0,h=z1-z0
  start(m,w,d,h,x0,y0,z0)
+ if(!dx&&!dy&&w>0&&d>0&&h>0&&k!==5&&k!==12){
+  // Endpoints are rounded once, as for the fully expanded mesh. UVs stay in the
+  // local survey coordinates so the grain is continuous along a run of windows.
+  band.boxes.push(X+x0,z0,-y1,X+x1,z1,-y0,k)
+  band.inks.push(finish[0],finish[1],finish[2],finish[4])
+  band.samples.push(x0*.642+.38,y0*.642+.11,y0*.642,z0*.642,
+                    x1*.642+.38,y1*.642+.11,y1*.642,z1*.642)
+  return
+ }
  hexa([x0,y0,z0],[x1,y0,z0+dx],[x1,y1,z0+dx+dy],[x0,y1,z0+dy],
  [x0,y0,z1],[x1,y0,z1+dx],[x1,y1,z1+dx+dy],[x0,y1,z1+dy])
 }
@@ -377,8 +387,10 @@ self.onmessage=({data})=>{
   for(const [name,[r,g,b,kind,layer]]of Object.entries(data.finishes))palette[name]=[r,g,b].map(c=>Math.round(Math.sqrt(c)*127.5)).concat([kind,layer])
   mass();secondary(data);stairs();atrium();foyer();crown();auxiliary();signage()
   const transfers=[]
-  const bands=[lo,hi,fine].map(({p,s,c,uv,i})=>{
-   const attrs=[new Float32Array(p),new Int8Array(s),new Uint8Array(c),new Float32Array(uv),new Uint32Array(i)]
+  const bands=[lo,hi,fine].map(({p,s,c,uv,i,boxes,inks,samples})=>{
+   const attrs=[new Float32Array(p),new Int8Array(s),new Uint8Array(c),new Float32Array(uv),
+    p.length/3<65536?new Uint16Array(i):new Uint32Array(i),
+    new Float32Array(boxes),new Uint8Array(inks),new Float32Array(samples)]
    for(const a of attrs)transfers.push(a.buffer)
    return attrs
   })

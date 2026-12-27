@@ -32,6 +32,7 @@ export function entrance({s,params,world,cam,nav,people,by,map,viewUI,refresh,st
   el.dataset.gate=gate
   $('gateName').textContent=starts[gate].name
   $('enterName').textContent=starts[gate].name
+  enter.firstElementChild.textContent='进入校园'
  }
  function change(){
   const {x,y,dir}=starts[gate]
@@ -122,7 +123,13 @@ export function entrance({s,params,world,cam,nav,people,by,map,viewUI,refresh,st
  return {
   update(now){
    if(!opened||!s.ready)return
-   if(enter.disabled&&(now-previewSince>3600||now-previewSince>220&&stream.progress>=.997))enter.disabled=false
+   if(!enter.disabled)return
+  // On a slow network a gate switch may still be waiting for its road mesh.
+  const canEnter=stream.progress>=.99999||(!stream.small&&now-previewSince>3600)
+  if(now-previewSince>220&&canEnter)enter.disabled=false
+  if(stream.small&&now-previewSince>1200&&!canEnter){
+   enter.firstElementChild.textContent='加载'+starts[gate].name+' '+Math.floor(stream.progress*100)+'%'
+  }else if(canEnter)enter.firstElementChild.textContent='进入校园'
   }
  }
 }
