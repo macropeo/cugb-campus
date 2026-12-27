@@ -1999,7 +1999,7 @@ async function unpack(buffer){
 // This file is built into the HTML so that the first paint and recovery controls
 // work even when the external game bundle is unreachable.
 ;(function(){
- const cfg={"module":"src/campus-30363913e666.js","hash":"MDY5E+ZmVRzK+4XgM3glnWFpMlrUG8PZOxDsRVmPgao=","size":1345783,"site":"https://macropeo.github.io/cugb-campus/","mirror":"https://raw.githubusercontent.com/macropeo/cugb-campus/84fcdfebf19769ce5278f6a9459065e9125fa6c0/"}
+ const cfg={"module":"src/campus-1d62d7df4c1f.js","hash":"HWLX30wfS/fX+Xu6C2K43bqsNTQUS3+zoGZ5GJLX2LA=","size":1372109,"site":"https://macropeo.github.io/cugb-campus/","mirror":"https://raw.githubusercontent.com/macropeo/cugb-campus/66bf0580a5f554fdbea17e9b8daa5d714d7f6cf7/"}
  const site=new URL('./',document.baseURI).href
  const $=id=>document.getElementById(id)
  const stage=$('stage'),pct=$('pct'),line=$('loadline').firstChild,retry=$('retry'),detail=$('bootDetail')
@@ -2086,7 +2086,7 @@ async function unpack(buffer){
   // Editing and LAN builds retain native module loading and relative paths.
   if(!cfg.module){
    window.campusBootTimer=setTimeout(()=>{if(downloading)control.fail('启动程序响应较慢，请检查网络后重试')},30000)
-   launch('./src/main.js?v=mobile3');return
+   launch('./src/main.js?v=map4');return
   }
   if(!globalThis.crypto?.subtle){launch(cfg.module);return}
   const data=await bytes(cfg.module,{expected:cfg.size,integrity:cfg.hash,essential:true,report:n=>{
